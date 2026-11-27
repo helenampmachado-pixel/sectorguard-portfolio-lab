@@ -26,7 +26,7 @@ CSS = """
   font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
 }
 [data-testid="stMain"] .block-container {
-  max-width:1520px; padding:2.2rem 2.3rem 3.5rem;
+  max-width:1520px; padding:3.4rem 2.3rem 3.5rem;
 }
 [data-testid="stMain"] h1, [data-testid="stMain"] h2, [data-testid="stMain"] h3 {
   color:var(--ax-ink); letter-spacing:-.025em; font-weight:650;
@@ -34,7 +34,8 @@ CSS = """
 [data-testid="stMain"] h2 { font-size:1.3rem; padding:1.1rem 0 .45rem; }
 [data-testid="stMain"] h3 { font-size:1.1rem; padding:.85rem 0 .35rem; }
 [data-testid="stMain"] p { line-height:1.6; }
-[data-testid="stCaptionContainer"] { color:var(--ax-muted); }
+[data-testid="stMain"] [data-testid="stCaptionContainer"],
+[data-testid="stMain"] [data-testid="stCaptionContainer"] p { color:var(--ax-muted); }
 [data-testid="stMain"] [data-testid="stWidgetLabel"] p {
   color:#455670; font-size:.78rem; font-weight:600; letter-spacing:.01em;
 }
@@ -51,7 +52,7 @@ CSS = """
 }
 [data-testid="stButton"] button:focus-visible,
 [data-testid="stDownloadButton"] button:focus-visible,
-[data-testid="stRadio"] label:focus-within {
+[data-testid="stRadio"] label:has(input:focus-visible) {
   outline:3px solid #87a2ff; outline-offset:3px;
 }
 [data-testid="stButton"] button[kind="primary"],
@@ -72,7 +73,10 @@ CSS = """
   border:1px solid var(--ax-border); border-radius:10px; background:white;
   padding:8px 6px 0; overflow:hidden;
 }
-.st-key-wealth_panel, .st-key-allocation_panel { background:#fff; border-radius:10px; }
+.st-key-wealth_panel, .st-key-allocation_panel, .st-key-positions_panel { background:#fff; border-radius:10px; }
+[data-testid="stVerticalBlockBorderWrapper"]:has(> div > .st-key-wealth_panel),
+[data-testid="stVerticalBlockBorderWrapper"]:has(> div > .st-key-allocation_panel),
+[data-testid="stVerticalBlockBorderWrapper"]:has(> div > .st-key-positions_panel) { background:#fff; }
 .st-key-wealth_panel [data-testid="stPlotlyChart"],
 .st-key-allocation_panel [data-testid="stPlotlyChart"] { border:0!important; padding:0!important; }
 .st-key-allocation_panel .ax-allocation { border:0; padding:0; margin:0; box-shadow:none; }
@@ -270,7 +274,7 @@ CSS = """
 }
 @media (max-width:1000px) { .ax-kpis-4 { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 @media (max-width:760px) {
-  [data-testid="stMain"] .block-container { padding:2.3rem 1rem 2.5rem; }
+  [data-testid="stMain"] .block-container { padding:3.4rem 1rem 2.5rem; }
   .ax-workspace-header { flex-direction:column; gap:15px; padding-bottom:19px; }
   .ax-workspace-title { font-size:26px!important; }
   .ax-workspace-subtitle { font-size:12px; }

@@ -114,28 +114,6 @@ CSS = """
   color:#a7b7ce; font-size:.74rem; line-height:1.5;
 }
 [data-testid="stSidebar"] hr { border-color:#2a3a53; margin:1rem 0; }
-[data-testid="stSidebar"] [data-testid="stRadio"] [data-testid="stWidgetLabel"] p {
-  color:#93a6c2; font-size:.65rem; text-transform:uppercase;
-  letter-spacing:.14em; font-weight:650; margin:0 0 .35rem;
-}
-[data-testid="stSidebar"] [role="radiogroup"] { gap:4px; }
-[data-testid="stSidebar"] [role="radiogroup"] label {
-  width:100%; min-height:41px; padding:9px 12px; margin:0;
-  border:1px solid transparent; border-radius:7px;
-  transition:background .15s ease,border-color .15s ease;
-}
-[data-testid="stSidebar"] [role="radiogroup"] label:hover {
-  background:#1d2e4b;
-}
-[data-testid="stSidebar"] [role="radiogroup"] label:has(input:checked) {
-  background:#233d69; border-color:#345888; box-shadow:inset 3px 0 0 #83a3ff;
-}
-[data-testid="stSidebar"] [role="radiogroup"] label p {
-  font-size:.82rem; line-height:1.35; font-weight:500; color:#bdcbdf;
-}
-[data-testid="stSidebar"] [role="radiogroup"] label:has(input:checked) p {
-  color:#fff; font-weight:650;
-}
 [data-testid="stSidebar"] [data-testid="stExpander"] {
   background:#172842; border:1px solid #34445f; border-radius:8px;
 }
@@ -157,6 +135,35 @@ CSS = """
 [data-testid="stSidebar"] [data-testid="stProgress"] p { color:#dbe4f2; }
 [data-testid="stSidebar"] [data-testid="stSelectSlider"] {
   color:#dbe4f2;
+}
+/* Compact, native page navigation. */
+[data-testid="stSidebar"] .st-key-ax_navigation { gap:2px; }
+[data-testid="stSidebar"] .st-key-ax_navigation [data-testid="stButton"] button {
+  width:100%; min-height:36px; padding:7px 11px; margin:0;
+  justify-content:flex-start; gap:10px; text-align:left;
+  background:transparent; color:#bdcbdf; border:0; border-left:2px solid transparent;
+  border-radius:3px; box-shadow:none; font-size:.81rem; font-weight:450;
+}
+[data-testid="stSidebar"] .st-key-ax_navigation [data-testid="stButton"] button p {
+  color:inherit; font-size:.81rem; font-weight:inherit; line-height:1.4; margin:0;
+}
+[data-testid="stSidebar"] .st-key-ax_navigation [data-testid="stButton"] button:hover {
+  background:#1b2a41; color:#fff; border-color:transparent; box-shadow:none;
+}
+[data-testid="stSidebar"] .st-key-ax_navigation [data-testid="stButton"] button:focus-visible {
+  outline:2px solid #b6c6df; outline-offset:-2px; box-shadow:none;
+}
+[data-testid="stSidebar"] .st-key-ax_navigation [data-testid="stIconMaterial"] {
+  color:inherit; font-size:18px; font-weight:300;
+}
+.ax-nav-section {
+  color:#8fa2bc; font-size:9px; line-height:1.4; font-weight:600;
+  text-transform:uppercase; letter-spacing:.12em; padding:15px 13px 6px;
+}
+@media (max-width:760px) {
+  [data-testid="stSidebar"] .st-key-ax_navigation [data-testid="stButton"] button {
+    min-height:44px; padding-top:10px; padding-bottom:10px;
+  }
 }
 .ax-brand-lockup {
   display:flex; align-items:center; gap:12px; margin:0 0 22px;
@@ -326,6 +333,56 @@ def brand():
         '<div class="ax-brand-subtitle">Investment research</div></div></div>',
         unsafe_allow_html=True,
     )
+
+
+
+NAV_ITEMS = {
+    'Portfolio': ('Overview', 'space_dashboard'),
+    'Performance': ('Performance', 'show_chart'),
+    'History': ('Return history', 'calendar_month'),
+    'Risk Analytics': ('Risk analytics', 'shield'),
+    'Strategy Lab': ('Strategy lab', 'tune'),
+    'Investor Journey': ('Investor journey', 'timeline'),
+    'Trade Calculator': ('Rebalance calculator', 'calculate'),
+    'Blotter': ('Trade blotter', 'swap_horiz'),
+    'Factsheet': ('Factsheet', 'description'),
+    'Methodology': ('Methodology', 'menu_book'),
+}
+NAV_SECTIONS = (
+    ('Portfolio', ('Portfolio', 'Performance', 'History', 'Risk Analytics')),
+    ('Analysis', ('Strategy Lab', 'Investor Journey')),
+    ('Tools & reports', ('Trade Calculator', 'Blotter', 'Factsheet', 'Methodology')),
+)
+
+
+def _navigate(page):
+    st.session_state['_active_page'] = page
+
+
+def sidebar_navigation(pages):
+    """Render page buttons while keeping navigation separate from widget state."""
+    selected = st.session_state.get('_active_page', st.session_state.get('page', pages[0]))
+    if selected not in pages:
+        selected = pages[0]
+    st.session_state['_active_page'] = selected
+    slug = selected.lower().replace(' ', '_')
+    with st.container(key='ax_navigation'):
+        st.markdown(
+            '<style>'
+            f'[data-testid="stSidebar"] .st-key-ax_navigation .st-key-nav_{slug} button '
+            '{background:#213047;color:#fff;border-left-color:#b6c6df;font-weight:600;}'
+            '</style>', unsafe_allow_html=True)
+        for section, entries in NAV_SECTIONS:
+            st.markdown(f'<div class="ax-nav-section">{_text(section)}</div>', unsafe_allow_html=True)
+            for name in entries:
+                if name not in pages:
+                    continue
+                label, icon = NAV_ITEMS[name]
+                st.button(label, key='nav_'+name.lower().replace(' ', '_'),
+                    icon=f':material/{icon}:', type='tertiary', use_container_width=True,
+                    help='Current page' if name == selected else None,
+                    on_click=_navigate, args=(name,))
+    return st.session_state['_active_page']
 
 
 def workspace_header(page_title, subtitle, as_of, case_label='Official strategy'):

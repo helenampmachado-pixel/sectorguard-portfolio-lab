@@ -130,7 +130,7 @@ def allocation_panel(tab):
 
 with st.sidebar:
     ui.brand()
-    page=st.radio('Workspace',PAGES,key='page',format_func=lambda name:{'Portfolio':'Overview','History':'Return history','Trade Calculator':'Rebalance calculator','Blotter':'Trade blotter'}.get(name,name))
+    page=ui.sidebar_navigation(PAGES)
     st.markdown('<div class="ax-mandate"><div class="ax-mandate-label">Official investment mandate</div><div class="ax-mandate-value">60% bonds / 40% equity</div><div class="ax-mandate-bar"><span></span><span></span></div><div class="ax-mandate-detail">IEI + 9 sector ETFs<br>Quarterly rebalancing · 10 bps<br>XLK cap 20% · Other sectors 25%</div></div>',unsafe_allow_html=True)
     with st.expander('What-if simulation',expanded=False):
         st.caption('Explore technology caps, trading costs and initial capital.')

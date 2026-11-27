@@ -1,4 +1,4 @@
-"""SectorGuard: interactive extension of the group's validated Colab model."""
+"""GroupAX: interactive extension of the group's validated Colab model."""
 from datetime import datetime, timezone
 import numpy as np
 import pandas as pd
@@ -6,10 +6,12 @@ import plotly.graph_objects as go
 import streamlit as st
 import model as m
 import analytics as a
+import dashboard as d
+from html import escape
 
-st.set_page_config(page_title='SectorGuard | Portfolio Lab', page_icon='📊', layout='wide')
+st.set_page_config(page_title='GroupAX | Portfolio Management', page_icon='📈', layout='wide')
 NAMES, COLORS = a.LABELS, a.COLORS
-PAGES = ['Overview','Strategy Lab','Performance','Risk & Diversification','Investor Journey','Transparency']
+PAGES = ['Portfolio','Performance','History','Factsheet','Risk Analytics','Strategy Lab','Investor Journey','Trade Calculator','Blotter','Methodology']
 
 @st.cache_data(ttl=86400, show_spinner=False)
 def get_data():
@@ -23,7 +25,7 @@ def calculate(returns, rf, cap, fees, capital):
 
 def layout(fig, y_title='', height=390, percent=False, horizontal_legend=True):
     fig.update_layout(height=height, margin=dict(l=12,r=12,t=22,b=45), template='plotly_white',
-        font=dict(family='Arial, sans-serif',color='#163044',size=12), hovermode='closest',
+        font=dict(family='Arial, sans-serif',color='#173345',size=12), hovermode='closest',
         legend=dict(orientation='h',y=-.19) if horizontal_legend else dict(orientation='v'),
         yaxis_title=y_title, xaxis_title=None)
     fig.update_xaxes(showgrid=False)
@@ -34,11 +36,11 @@ def layout(fig, y_title='', height=390, percent=False, horizontal_legend=True):
 
 def line_chart(df, y_title, percent=False, height=390):
     fig=go.Figure()
-    scenario_colors={'15% cap':'#446C99','20% cap':'#087F72','25% cap':'#A66A38','30% cap':'#775FA5',
-                     '0 bps':'#446C99','10 bps':'#087F72','20 bps':'#A66A38',
-                     'Official 20% / 10 bps':'#446C99','Selected scenario':'#087F72'}
+    scenario_colors={'15% cap':'#446C99','20% cap':'#176b84','25% cap':'#A66A38','30% cap':'#775FA5',
+                     '0 bps':'#446C99','10 bps':'#176b84','20 bps':'#A66A38',
+                     'Official 20% / 10 bps':'#446C99','Selected scenario':'#176b84'}
     for n in df:
-        color=COLORS.get(n, scenario_colors.get(n,'#087F72'))
+        color=COLORS.get(n, scenario_colors.get(n,'#176b84'))
         fig.add_trace(go.Scatter(x=df.index,y=df[n],mode='lines',name=NAMES.get(n,n),
             line=dict(color=color,width=2.7 if n==m.STRATEGY or 'Selected' in str(n) else 1.8,
                       dash='dash' if 'Official' in str(n) else 'solid'),
@@ -92,32 +94,77 @@ def comparison_display(comp):
         out.loc[metric]=vals
     return out
 
+st.markdown("""<style>
+    .stApp {background:#f4f7f9; color:#173345}
+    [data-testid="stSidebar"] {background:#ffffff; border-right:1px solid #dbe4e8}
+    [data-testid="stSidebar"] [role="radiogroup"] {gap:4px}
+    [data-testid="stSidebar"] [role="radiogroup"] label {padding:4px 8px;border-radius:7px}
+    [data-testid="stSidebar"] [role="radiogroup"] label:has(input:checked) {background:#e4eff3;color:#176b84;font-weight:600}
+    .block-container {max-width:1280px;padding-top:2.5rem;padding-bottom:3rem}
+    .ax-header {display:flex;align-items:center;gap:12px;margin:0 0 18px;padding-bottom:14px;border-bottom:1px solid #dbe4e8}
+    .ax-logo {background:#075875;color:white;width:44px;height:44px;display:grid;place-items:center;border-radius:9px;font-weight:700;letter-spacing:.03em;font-size:18px;flex-shrink:0}
+    .ax-brand {font-size:19px;font-weight:700;color:#173345;line-height:1.2}
+    .ax-tag {font-size:12px;color:#526b7b;margin-top:3px}
+    .ax-kpis {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:12px 0 20px}
+    .ax-kpi {border:1px solid #dbe4e8;background:white;border-radius:12px;padding:16px;min-width:0;box-shadow:0 1px 2px rgba(23,51,69,.035)}
+    .ax-label {font-size:11px;letter-spacing:.05em;text-transform:uppercase;font-weight:600;color:#526b7b}
+    .ax-value {font-size:clamp(20px,2.3vw,30px);font-weight:700;margin:6px 0;color:#173345;overflow-wrap:anywhere}
+    .ax-note {font-size:12px;color:#526b7b;line-height:1.3}
+    .ax-allocation {background:white;border:1px solid #dbe4e8;border-radius:12px;padding:18px;margin-bottom:14px}
+    .ax-allocation-row {margin:12px 0}
+    .ax-alloc-label {display:flex;justify-content:space-between;gap:6px;font-size:13px;flex-wrap:wrap}
+    .ax-track {height:12px;border-radius:9px;background:#e8eff2;position:relative;margin-top:7px}
+    .ax-fill {height:12px;border-radius:9px;background:#176b84}
+    .ax-target {position:absolute;width:3px;background:#c18440;height:18px;top:-3px;border-radius:2px}
+    [data-testid="stPlotlyChart"] {background:white;border:1px solid #dbe4e8;border-radius:12px;padding:5px}
+    @media(max-width:700px){.block-container{padding:3rem 1rem 2rem}.ax-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.ax-kpi{padding:12px}.ax-value{font-size:21px}.ax-label{font-size:10px}.ax-note{font-size:11px}.ax-allocation{padding:12px}}
+    @media(max-width:350px){.ax-kpis{grid-template-columns:1fr}}
+    </style>""",unsafe_allow_html=True)
+
+
+def cards(items):
+    html=''.join(f'<div class="ax-kpi"><div class="ax-label">{escape(str(label))}</div><div class="ax-value" style="color:{color}">{escape(str(value))}</div><div class="ax-note">{escape(str(note))}</div></div>' for label,value,note,color in items)
+    st.markdown('<div class="ax-kpis">'+html+'</div>',unsafe_allow_html=True)
+
+
+def sign_color(v): return '#207653' if v>0 else '#b44949' if v<0 else '#173345'
+
+
+def allocation_panel(tab):
+    rows=''
+    for name,row in tab.iterrows():
+        actual=float(row['Actual']); target=float(row['Target']); delta=float(row['Deviation (pp)'])
+        rows+=f'<div class="ax-allocation-row"><div class="ax-alloc-label"><b>{escape(name)}</b><span>{actual:.1%} / {target:.0%} ({delta:+.2f} pp)</span></div><div class="ax-track"><div class="ax-fill" style="width:{actual*100:.6f}%"></div><div class="ax-target" style="left:{target*100:.6f}%"></div></div></div>'
+    st.markdown('<div class="ax-allocation"><b>Allocation vs. target</b>'+rows+'<div class="ax-note">Blue: observed weight. Amber marker: target at rebalancing.</div></div>',unsafe_allow_html=True)
+
+
 with st.sidebar:
-    st.markdown('## SECTORGUARD')
-    st.caption('2270 Financial Modeling · Portfolio Lab v2.0')
+    st.markdown('<div class="ax-header"><div class="ax-logo">AX</div><div><div class="ax-brand">GroupAX</div><div class="ax-tag">Portfolio Management</div></div></div>',unsafe_allow_html=True)
+    st.caption('2270 Financial Modeling · Portfolio Management v3.0')
     page=st.radio('Explore',PAGES, key='page')
     st.divider()
     st.markdown('**Official group mandate: fixed**')
     st.progress(.60,text='60% IEI · 40% sector equity')
     st.caption('20% XLK cap · 25% other sector caps · 10 bps · quarterly · $10,000 · 5-year horizon')
     st.divider()
-    st.markdown('**What-if controls**')
-    st.caption('Changes affect the selected simulation only, never the official strategy or notebook.')
-    cap=st.select_slider('Technology cap (% of equity)',options=list(m.TECH_CAP_OPTIONS),value=20,key='cap_choice')
-    cost=st.select_slider('Trading cost (bps per dollar traded)',options=list(m.COST_OPTIONS),value=10,key='cost_choice')
-    capital=st.number_input('Initial investment (USD)',min_value=1000,max_value=1000000,value=10000,step=1000,key='capital_choice')
-    st.button('Reset to group strategy',on_click=reset_inputs,use_container_width=True)
-    st.caption(f'Selected XLK maximum at rebalancing: {cap*.4:.1f}% of total portfolio. 60/40, other caps and frequency stay fixed.')
+    with st.expander('What-if simulation',expanded=False):
+        st.markdown('**What-if controls**')
+        st.caption('Changes affect the selected simulation only, never the official strategy or notebook.')
+        cap=st.select_slider('Technology cap (% of equity)',options=list(m.TECH_CAP_OPTIONS),value=20,key='cap_choice')
+        cost=st.select_slider('Trading cost (bps per dollar traded)',options=list(m.COST_OPTIONS),value=10,key='cost_choice')
+        capital=st.number_input('Initial investment (USD)',min_value=1000,max_value=1000000,value=10000,step=1000,key='capital_choice')
+        st.button('Reset to group strategy',on_click=reset_inputs,use_container_width=True)
+        st.caption(f'Selected XLK maximum at rebalancing: {cap*.4:.1f}% of total portfolio. 60/40, other caps and frequency stay fixed.')
     st.divider()
     if st.button('Refresh historical data',use_container_width=True):
         get_data.clear(); calculate.clear(); st.rerun()
     st.caption('Educational historical analysis, not investment advice.')
 
-st.caption('SECTORGUARD  /  U.S. MULTI-ASSET STRATEGY  /  RESEARCH')
+st.markdown('<div class="ax-header"><div class="ax-logo">AX</div><div><div class="ax-brand">GroupAX</div><div class="ax-tag">Portfolio Management · Historical research</div></div></div>',unsafe_allow_html=True)
 st.title(page)
 st.caption('31 January 2007 to 31 October 2026 · monthly adjusted prices · USD')
 if cap==20 and cost==10 and capital==10000:
-    st.success('Official group strategy is selected: 60/40 · 20% XLK cap · 10 bps · $10,000.')
+    st.caption('Official strategy selected · 60/40 · 20% XLK cap · 10 bps · $10,000')
 else:
     st.info(f'What-if simulation: {cap}% XLK cap · {cost} bps · ${capital:,.0f}. The official group strategy remains 20% / 10 bps / $10,000.')
 try:
@@ -138,7 +185,7 @@ metrics=r['metrics']; q=metrics.loc[m.STRATEGY]; passive=metrics.loc[m.PRIMARY_B
 nav=r['nav']; five=r['five']; w=r['weights']; bt=r['backtests'][m.STRATEGY]; led=bt['ledger']
 all_match=bool(audit['Check'].eq('Match').all())
 if not all_match:
-    st.warning('Some current API results differ from the rounded saved Colab checkpoints. See Transparency for details; reconcile on identical inputs before submission.')
+    st.warning('Some current API results differ from the rounded saved Colab checkpoints. See Methodology for details; reconcile on identical inputs before submission.')
 
 def kpis():
     c1,c2,c3,c4=st.columns(4)
@@ -156,9 +203,20 @@ def compare_official(key):
     curves=pd.DataFrame({'Official 20% / 10 bps':original['nav'][m.STRATEGY], 'Selected scenario':nav[m.STRATEGY]})
     show_chart(line_chart(curves,'Normalized wealth (start = 1)',height=320),key)
 
-if page=='Overview':
+if page=='Portfolio':
     st.markdown('A disciplined 60/40 portfolio designed for a moderately conservative retail investor. The objective is to control equity-sector concentration while retaining long-term growth exposure.')
-    kpis()
+    total=nav[m.STRATEGY].iloc[-1]-1
+    cards([('Portfolio value',f'${q["Final value (USD)"]:,.2f}',f'Initial capital ${capital:,.0f}','#173345'),
+        ('Total return',f'{total:+.2%}','Since historical inception',sign_color(total)),
+        ('Annualized return',f'{q["Annualized average return"]:.2%}','Arithmetic average','#173345'),
+        ('Annualized volatility',f'{q["Annualized volatility"]:.2%}','Monthly observations','#173345'),
+        ('Sharpe ratio',f'{q["Sharpe ratio"]:.3f}','Risk-adjusted return','#173345'),
+        ('Maximum drawdown',f'{q["Maximum drawdown (monthly)"]:.2%}','Month-end peak loss','#173345')])
+    alloc_date=st.selectbox('Allocation date',list(nav.index[::-1]),format_func=lambda x:x.strftime('%d %b %Y'),key='portfolio_date')
+    alloc,holdings=d.allocation(r,alloc_date); allocation_panel(alloc)
+    with st.expander('ETF holdings and weights'):
+        positions=pd.DataFrame({'Weight':holdings,'Invested value (USD)':holdings*led.loc[alloc_date,'Post-trade value']})
+        table(positions,{'Weight':'{:.2%}','Invested value (USD)':'${:,.2f}'})
     st.subheader('Growth of one dollar')
     show_chart(line_chart(nav,'Normalized wealth (start = 1)'), 'overview_nav')
     st.caption('All three portfolios start at 1 before entry costs and are compared at identical trading costs in the selected scenario.')
@@ -190,7 +248,7 @@ elif page=='Strategy Lab':
         c3.metric('IEI weight',f'{after[m.BOND]:.2%}',f'{100*(after[m.BOND]-before[m.BOND]):+.2f} pp',delta_color='off')
         c4.metric('Trade costs',f'${led.loc[date,"Cost USD"]:,.2f}')
         fig=go.Figure()
-        for col,color in [('Before (equity)','#94a3b8'),('After (equity)','#087F72')]:
+        for col,color in [('Before (equity)','#94a3b8'),('After (equity)','#176b84')]:
             fig.add_bar(x=detail.index,y=detail[col],name=col,marker_color=color,hovertemplate='%{x}: %{y:.2%}<extra>%{fullData.name}</extra>')
         fig.add_trace(go.Scatter(x=detail.index,y=[cap/100 if s=='XLK' else .25 for s in detail.index],mode='markers',marker=dict(symbol='line-ew-open',size=17,color='#a66a38',line=dict(width=2)),name='Applicable cap'))
         fig.update_layout(barmode='group'); show_chart(layout(fig,'Share of equity sleeve',percent=True),'rebalance_bar')
@@ -216,7 +274,7 @@ elif page=='Strategy Lab':
             cap_df=pd.DataFrame(cap_rows); cost_df=pd.DataFrame(cost_rows)
         fig=go.Figure()
         for _,row in cap_df.iterrows():
-            c=int(row['Technology cap (%)']); fig.add_scatter(x=[row['Annualized volatility']],y=[row['Net CAGR']],mode='markers+text',text=[f'{c}%'+(' · official' if c==20 else '')],textposition='top center',name=f'{c}% cap',marker=dict(size=14 if c==20 else 10,color='#087F72' if c==20 else '#6486ac'))
+            c=int(row['Technology cap (%)']); fig.add_scatter(x=[row['Annualized volatility']],y=[row['Net CAGR']],mode='markers+text',text=[f'{c}%'+(' · official' if c==20 else '')],textposition='top center',name=f'{c}% cap',marker=dict(size=14 if c==20 else 10,color='#176b84' if c==20 else '#6486ac'))
         for n in [m.PRIMARY_BENCHMARK,m.SECONDARY_BENCHMARK]:
             row=official['metrics'].loc[n]; fig.add_scatter(x=[row['Annualized volatility']],y=[row['CAGR (net)']],mode='markers+text',text=[NAMES[n]],textposition='bottom center',name=NAMES[n],marker=dict(size=10,color=COLORS[n],symbol='diamond'))
         layout(fig,'Net CAGR',percent=True); fig.update_xaxes(title='Annualized volatility',tickformat='.2%'); fig.update_yaxes(tickformat='.2%'); fig.update_layout(showlegend=False)
@@ -232,7 +290,26 @@ elif page=='Strategy Lab':
         download(cost_df,'Download cost scenarios','transaction_cost_sensitivity.csv','fee_csv')
 
 elif page=='Performance':
-    kpis(); st.subheader('Net cumulative performance'); show_chart(line_chart(nav,'Normalized wealth (start = 1)'),'perf_nav')
+    horizon=st.radio('Historical period',d.PERIODS,index=5,horizontal=True,key='perf_period')
+    period_end=st.selectbox('Period ending',list(nav.index[:0:-1]),format_func=lambda x:x.strftime('%b %Y'),key='perf_end')
+    path=d.period_path(r,horizon,period_end); total=path.iloc[-1]-1
+    benchmark=st.selectbox('Attribution benchmark',[m.PRIMARY_BENCHMARK,m.SECONDARY_BENCHMARK],format_func=NAMES.get,key='perf_benchmark')
+    active=total[m.STRATEGY]-total[benchmark]
+    st.caption(f'{path.index[0]:%d %b %Y} to {path.index[-1]:%d %b %Y} · {len(path)-1} monthly returns · continuing portfolio')
+    cards([(NAMES[n]+' return',f'{total[n]:+.2%}','Compounded net return',sign_color(total[n])) for n in path]+[('Excess return',f'{100*active:+.2f} pp','GroupAX less selected benchmark',sign_color(active))])
+    st.subheader('Net cumulative performance'); show_chart(line_chart(path,'Normalized wealth (start = 1)'),'perf_nav')
+    st.caption('The selected period is rebased to 1. Later periods follow the continuing portfolio and do not charge a new entry fee.')
+    st.subheader('Performance attribution by asset class (Brinson-Fachler)')
+    bf=d.brinson(r,returns,path,benchmark); table(bf,{c:'{:.2%}' for c in bf})
+    st.caption('Beginning-month equity and fixed-income weights; monthly allocation, selection and interaction effects, linked to the difference of compounded net returns. Explicit fees and initial funding effects are shown separately. Average weights are descriptive.')
+    download(bf,'Download Brinson attribution','brinson_attribution.csv','brinson_csv')
+    st.subheader('Contribution by position')
+    contributions=d.position_contributions(r,returns,path).sort_values('P&L (USD)')
+    vals=contributions['P&L (USD)']; fig=go.Figure(go.Bar(x=vals,y=vals.index,orientation='h',marker_color=[sign_color(x) for x in vals],customdata=contributions['Contribution (bps of opening NAV)'],hovertemplate='%{y}<br>$%{x:,.2f}<br>%{customdata:.2f} bps<extra></extra>'))
+    show_chart(layout(fig,height=370),'position_contribution'); table(contributions,{'P&L (USD)':'${:,.2f}','Contribution (bps of opening NAV)':'{:+.2f}'})
+    st.caption('Exact selected-period net P&L by ETF and fees. Basis points use opening portfolio NAV. The total equals the change in portfolio value.')
+    download(contributions,'Download position contributions','position_contributions.csv','pos_csv')
+    st.divider(); st.subheader('Full-sample analytics')
     st.subheader('Comparable performance metrics')
     table(metrics,metric_formats(metrics.columns))
     with st.expander('How to read the financial metrics',expanded=True):
@@ -243,7 +320,7 @@ elif page=='Performance':
     st.caption('2007 and 2026 cover partial years and are not annualized.')
     st.subheader('What explains the difference vs. uncapped sectors?')
     attribution=a.attribution(r,returns); vals=attribution.drop(index='Total')['Active annualized contribution']*100
-    fig=go.Figure(go.Waterfall(x=list(vals.index)+['Net impact'],y=list(vals)+[0],measure=['relative']*len(vals)+['total'],connector={'line':{'color':'#a3b4b7'}},increasing={'marker':{'color':'#087F72'}},decreasing={'marker':{'color':'#bb655b'}},totals={'marker':{'color':'#446c99'}},hovertemplate='%{x}: %{y:.3f} pp<extra></extra>'))
+    fig=go.Figure(go.Waterfall(x=list(vals.index)+['Net impact'],y=list(vals)+[0],measure=['relative']*len(vals)+['total'],connector={'line':{'color':'#a3b4b7'}},increasing={'marker':{'color':'#176b84'}},decreasing={'marker':{'color':'#bb655b'}},totals={'marker':{'color':'#446c99'}},hovertemplate='%{x}: %{y:.3f} pp<extra></extra>'))
     show_chart(layout(fig,'Annualized contribution (pp)',height=400),'attrib')
     d=attribution.copy(); d.iloc[:,:3]=100*d.iloc[:,:3]
     d=d.rename(columns={c:c+' (pp)' for c in d.columns[:3]})
@@ -252,7 +329,55 @@ elif page=='Performance':
     st.caption('Dollar contributions are path-dependent cumulative P&L differences, not separate compounded returns. This is an additive contribution analysis, not a Brinson attribution.')
     download(attribution,'Download return attribution','return_attribution.csv','attr_csv'); download(metrics,'Download performance metrics','performance_metrics.csv','metrics_csv')
 
-elif page=='Risk & Diversification':
+elif page=='History':
+    portfolio=st.selectbox('Portfolio',list(NAMES),format_func=NAMES.get,key='hist_portfolio')
+    kind=st.radio('History measure',['Monthly return (%)','Monthly P&L (USD)','Annual return (%)','Excess return (pp)'],horizontal=True,key='hist_kind')
+    benchmark=st.selectbox('Comparison benchmark',[m.PRIMARY_BENCHMARK,m.SECONDARY_BENCHMARK],format_func=NAMES.get,key='hist_benchmark') if kind=='Excess return (pp)' else m.PRIMARY_BENCHMARK
+    series=r['returns'][portfolio]; hq=metrics.loc[portfolio]
+    cards([('Positive months',f'{(series>0).mean():.1%}',f'{int((series>0).sum())} of {len(series)} months','#173345'),('Best month',f'{series.max():+.2%}',series.idxmax().strftime('%b %Y'),sign_color(series.max())),('Worst month',f'{series.min():+.2%}',series.idxmin().strftime('%b %Y'),sign_color(series.min())),('Annualized return',f'{hq["Annualized average return"]:.2%}','Arithmetic average','#173345'),('Annualized volatility',f'{hq["Annualized volatility"]:.2%}','Monthly observations','#173345'),('Sharpe ratio',f'{hq["Sharpe ratio"]:.3f}','Net excess returns','#173345')])
+    hist=d.history(r,portfolio,kind,benchmark)
+    st.subheader(kind)
+    # Diverging signed cells; scale monthly and annual columns separately.
+    def shade_column(col):
+        finite=col.dropna().abs(); scale=max(float(finite.max()),1e-12) if len(finite) else 1.
+        return ['background-color: #ffffff' if pd.isna(v) else f'background-color: rgba({"33,118,84" if v>=0 else "180,73,73"},{.08+.48*abs(v)/scale:.3f});color:#173345' for v in col]
+    fmt='{:,.2f}' if kind=='Monthly P&L (USD)' else '{:+.2f}'
+    st.dataframe(hist.style.apply(shade_column,axis=0).format(fmt,na_rep=''),use_container_width=True,height=580)
+    st.caption('Green indicates positive values, red negative values; blanks are unavailable months. Color intensity is relative within each column. The first and last years are partial. Annual returns compound monthly returns; annual excess return is the difference of compounded annual returns, not the sum of monthly differences.')
+    download(hist,'Export history CSV','groupax_history.csv','history_csv')
+    st.subheader('Month-end records'); records=r['backtests'][portfolio]['ledger'][['NAV','Net return','Cost USD','Rebalance']].iloc[1:].sort_index(ascending=False)
+    table(records,{'NAV':'${:,.2f}','Net return':'{:+.2%}','Cost USD':'${:,.2f}'})
+    download(records,'Download month-end records','month_end_records.csv','month_records_csv')
+
+elif page=='Factsheet':
+    st.caption('Official group strategy only · independent of what-if settings')
+    oq=official['metrics'].loc[m.STRATEGY]; onav=official['nav']
+    st.markdown('**Investment objective:** control equity-sector concentration within a disciplined 60/40 portfolio for a moderately conservative retail investor with a five-year horizon.')
+    cards([('Initial investment','$10,000','USD','#173345'),('Fixed income / equity','60% / 40%','IEI and nine sector ETFs','#173345'),('Technology cap','20%','Of equity at rebalancing','#173345'),('Annualized return',f'{oq["Annualized average return"]:.2%}','Arithmetic average','#173345'),('Net CAGR',f'{oq["CAGR (net)"]:.2%}','Compounded','#173345'),('Annualized volatility',f'{oq["Annualized volatility"]:.2%}','Monthly observations','#173345')])
+    show_chart(line_chart(onav,'Normalized wealth (start = 1)',height=340),'facts_nav')
+    fields=['Annualized average return','Annualized volatility','Sharpe ratio','Alpha (annualized, vs SPY)','Beta (vs SPY)','Information ratio (vs primary)','CAGR (net)','Maximum drawdown (monthly)','Final value (USD)']
+    table(official['metrics'][fields],metric_formats(fields))
+    af,aw=d.allocation(official,onav.index[-1]); allocation_panel(af)
+    st.write('Quarterly rebalancing; 20% XLK and 25% other sector caps; 10 bps per dollar bought or sold. Caps apply at scheduled rebalance dates only. Historical outcomes do not guarantee future performance.')
+    sheet=d.factsheet(official,data_id,retrieved_at)
+    st.download_button('Download official factsheet (printable HTML)',sheet.encode('utf-8'),'GroupAX_factsheet.html','text/html',key='factsheet')
+    st.caption('Open the downloaded factsheet in a browser and use Print / Save as PDF. No what-if scenario replaces the official mandate.')
+
+elif page=='Risk Analytics':
+    st.subheader('Historical value at risk and expected shortfall')
+    conf=st.radio('Confidence level',[.95,.99],format_func=lambda x:f'{x:.0%}',horizontal=True,key='risk_conf')
+    window=st.radio('Rolling estimation window (months)',[60,120],horizontal=True,key='risk_window')
+    estimates={n:d.risk_estimates(r['returns'][n],conf) for n in r['returns']}
+    risk_tab=pd.DataFrame(estimates,index=['Monthly VaR','Monthly ES','Tail observations']).T
+    vr,es,count=estimates[m.STRATEGY]
+    cards([('Historical monthly VaR',f'{vr:.2%}',f'{conf:.0%} confidence','#173345'),('Historical monthly ES',f'{es:.2%}',f'Mean loss of {count} tail observations','#173345'),('VaR at ending NAV',f'${vr*q["Final value (USD)"]:,.2f}','Illustrative one-month loss in USD','#173345')])
+    table(risk_tab,{'Monthly VaR':'{:.2%}','Monthly ES':'{:.2%}','Tail observations':'{:.0f}'})
+    vhist,ehist=d.risk_history(r,conf,window)
+    show_chart(line_chart(vhist,f'Rolling {conf:.0%} monthly VaR',True,height=320),'risk_var_hist')
+    show_chart(line_chart(ehist,f'Rolling {conf:.0%} monthly ES',True,height=320),'risk_es_hist')
+    st.caption('Empirical quantile of monthly losses; ES is the mean of observations at or beyond that quantile. Rolling estimates use only the trailing observations through each month-end. Positive values represent losses; these are not daily or annualized risk measures. The 99% estimate is especially unstable with few tail observations. No new investment risk limits are imposed.')
+    download(risk_tab,'Export risk estimates','historical_risk.csv','risk_csv')
+    st.divider()
     st.subheader('Drawdowns from historical peaks'); show_chart(line_chart(-r['drawdowns'],'Drawdown from high-water mark',True),'risk_dd')
     st.caption('Month-end drawdowns shown as negative losses. Intramonth losses can be larger.')
     st.subheader('Sector concentration')
@@ -285,11 +410,27 @@ elif page=='Investor Journey':
     download(five,'Download all five-year returns','five_year_returns.csv','five_csv')
     st.subheader('Export your historical scenario report')
     report=a.investment_report(r,original,returns,cap,cost,capital,data_id,retrieved_at)
-    st.download_button('Download report (printable HTML)',report.encode('utf-8'),'SectorGuard_scenario_report.html','text/html',key='report')
+    st.download_button('Download report (printable HTML)',report.encode('utf-8'),'GroupAX_scenario_report.html','text/html',key='report')
     st.caption('Open the downloaded report in a browser and print to PDF. Includes inputs, benchmark results, attribution, stress evidence and limitations. No personal information is collected.')
 
+elif page=='Trade Calculator':
+    st.subheader('Historical rebalancing calculator')
+    st.caption('Illustrative scaling of an actual historical quarter-end position using the selected scenario. This is not a new trading signal, a brokerage connection or a live order.')
+    dates=led.index[led['Rebalance']]
+    trade_date=st.selectbox('Historical quarter-end',list(dates[::-1]),format_func=lambda x:x.strftime('%d %b %Y'),key='trade_calc_date')
+    historical_value=float(led.loc[trade_date,'Post-trade value']+led.loc[trade_date,'Cost USD'])
+    notional=st.number_input('Illustrative pre-trade portfolio value (USD)',min_value=100.0,max_value=100000000.0,value=float(round(historical_value,2)),step=100.0,key=f'trade_notional_{trade_date:%Y%m}')
+    calc=d.trade_calculator(r,trade_date,notional,cost)
+    buys=calc['Trade (USD)'].clip(lower=0).sum(); sells=-calc['Trade (USD)'].clip(upper=0).sum(); fee=calc['Cost (USD)'].sum()
+    cards([('Buys',f'${buys:,.2f}','Positive trades','#173345'),('Sells',f'${sells:,.2f}','Absolute value','#173345'),('Trading fees',f'${fee:,.2f}',f'{cost} bps on both legs','#173345'),('Post-trade invested value',f'${calc["After (USD)"].sum():,.2f}','Pre-trade value less fees','#173345')])
+    f=go.Figure(go.Bar(x=calc['Trade (USD)'],y=calc.index,orientation='h',marker_color=[sign_color(x) for x in calc['Trade (USD)']]))
+    show_chart(layout(f,height=340),'calculator_trades')
+    table(calc,{c:('{:.2%}' if 'weight' in c else '${:,.2f}') for c in calc})
+    st.caption('Uses the original transaction-cost solver and the historical target generated by the capped strategy. The post-trade allocation restores 60/40 and the selected sector caps.')
+    download(calc,'Export illustrative trades','groupax_trade_calculator.csv','trade_calc_csv')
+
 else:
-    view=st.radio('Transparency', ['Trade log & costs','Data & model validation','Methodology & sources'],horizontal=True,key='transparency_view')
+    view='Trade log & costs' if page=='Blotter' else st.radio('Research documentation', ['Methodology & sources','Data & model validation'],horizontal=True,key='transparency_view')
     if view=='Trade log & costs':
         st.subheader('Implementation costs')
         cols=['Total trading costs (USD)','Annual cost drag (bps)','Annual gross traded fraction (excl. entry)','Cap-binding rebalances']
@@ -298,6 +439,11 @@ else:
         chosen=st.selectbox('Portfolio',list(NAMES),format_func=NAMES.get); trades=r['trades'].loc[r['trades']['Portfolio']==chosen].copy()
         yr=st.selectbox('Year',['All years']+sorted(trades['Date'].dt.year.unique().tolist(),reverse=True))
         if yr!='All years': trades=trades.loc[trades['Date'].dt.year==yr]
+        ticker=st.selectbox('ETF',['All ETFs']+sorted(trades['ETF'].unique().tolist()),key='blotter_etf')
+        side=st.selectbox('Side',['All trades','BUY','SELL'],key='blotter_side')
+        if ticker!='All ETFs': trades=trades.loc[trades['ETF']==ticker]
+        if side!='All trades': trades=trades.loc[trades['Side']==side]
+        cards([('Trades',str(len(trades)),'Filtered ledger','#173345'),('Gross traded',f'${trades["Trade USD"].abs().sum():,.2f}','Both buy and sell legs','#173345'),('Fees',f'${trades["Cost USD"].sum():,.2f}','Filtered trades only','#173345')])
         cols=['Date','ETF','Side','Trade USD','Cost USD','Pre-trade weight','Target weight','Reason']
         table(trades.sort_values('Date',ascending=False)[cols],{'Trade USD':'${:,.2f}','Cost USD':'${:,.2f}','Pre-trade weight':'{:.2%}','Target weight':'{:.2%}'},True)
         download(trades,'Download trade log','trade_log.csv','trade_csv')
@@ -319,6 +465,6 @@ else:
         st.markdown('**Benchmarks:** passive 60% IEI / 40% SPY; 60% IEI / 40% same nine ETFs without caps. Same calendar and transaction costs in every comparison.')
         st.markdown('**Data:** [Yahoo Finance](https://finance.yahoo.com/) via yfinance; adjusted monthly prices. [FRED DGS3MO](https://fred.stlouisfed.org/series/DGS3MO); prior-month annual yield divided by 100 and 12. [SEC issuer filing](https://www.sec.gov/Archives/edgar/data/1064641/000095013507000351/b63430rle485bpos.txt). Fractional holdings, reinvested distributions, entry costs, no taxes or terminal liquidation.')
         st.markdown('**Limitations:** monthly sampling; execution at observed quarter-end close is an approximation; retrospective choice of universe and rationale; sector classifications changed, so nine ETFs do not perfectly replicate SPY. Currency, equity and Treasury interest-rate risk remain. No guarantee of positive returns. Live data may be revised. Overlapping five-year windows are descriptive, not independent forecasts.')
-        st.markdown('**AI disclosure:** ChatGPT assisted in adapting the group’s existing Colab implementation into this interface and added presentation, audit and scenario tools. Group members must review the code, source inputs and live deployment and disclose actual AI use. No change to the official investment rules.')
+        st.markdown('**AI disclosure:** ChatGPT assisted in adapting the group’s existing Colab implementation into this interface and added presentation, audit, scenario, monthly historical risk, linked Brinson attribution and trade-calculator tools. These are supplementary app-only diagnostics, not changes to the backtest. Group members must review the code, source inputs and live deployment and disclose actual AI use. No change to the official investment rules.')
 
-st.divider(); st.caption('SectorGuard · Academic research tool · Official strategy unchanged · No financial advice')
+st.divider(); st.caption('GroupAX · Academic research tool · Official strategy unchanged · No financial advice')

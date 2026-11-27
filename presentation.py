@@ -369,7 +369,8 @@ def sidebar_navigation(pages):
     with st.container(key='ax_navigation'):
         st.markdown(
             '<style>'
-            f'[data-testid="stSidebar"] .st-key-ax_navigation .st-key-nav_{slug} button '
+            f'[data-testid="stSidebar"] .st-key-ax_navigation .st-key-nav_{slug} '
+            '[data-testid="stButton"] button[kind="tertiary"] '
             '{background:#213047;color:#fff;border-left-color:#b6c6df;font-weight:600;}'
             '</style>', unsafe_allow_html=True)
         for section, entries in NAV_SECTIONS:

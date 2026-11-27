@@ -1,4 +1,4 @@
-"""SectorGuard — interactive extension of the group's validated Colab model."""
+"""SectorGuard: interactive extension of the group's validated Colab model."""
 from datetime import datetime, timezone
 import numpy as np
 import pandas as pd
@@ -97,7 +97,7 @@ with st.sidebar:
     st.caption('2270 Financial Modeling · Portfolio Lab v2.0')
     page=st.radio('Explore',PAGES, key='page')
     st.divider()
-    st.markdown('**Official group mandate — fixed**')
+    st.markdown('**Official group mandate: fixed**')
     st.progress(.60,text='60% IEI · 40% sector equity')
     st.caption('20% XLK cap · 25% other sector caps · 10 bps · quarterly · $10,000 · 5-year horizon')
     st.divider()
@@ -115,7 +115,7 @@ with st.sidebar:
 
 st.caption('SECTORGUARD  /  U.S. MULTI-ASSET STRATEGY  /  RESEARCH')
 st.title(page)
-st.caption('31 January 2007 – 31 October 2026 · monthly adjusted prices · USD')
+st.caption('31 January 2007 to 31 October 2026 · monthly adjusted prices · USD')
 if cap==20 and cost==10 and capital==10000:
     st.success('Official group strategy is selected: 60/40 · 20% XLK cap · 10 bps · $10,000.')
 else:
@@ -221,7 +221,7 @@ elif page=='Strategy Lab':
             row=official['metrics'].loc[n]; fig.add_scatter(x=[row['Annualized volatility']],y=[row['CAGR (net)']],mode='markers+text',text=[NAMES[n]],textposition='bottom center',name=NAMES[n],marker=dict(size=10,color=COLORS[n],symbol='diamond'))
         layout(fig,'Net CAGR',percent=True); fig.update_xaxes(title='Annualized volatility',tickformat='.2%'); fig.update_yaxes(tickformat='.2%'); fig.update_layout(showlegend=False)
         show_chart(fig,'sensitivity_scatter')
-        st.caption('Historical risk–return observations, not an efficient frontier. A higher historical Sharpe is not a reason to retrospectively change the strategy.')
+        st.caption('Historical risk and return observations, not an efficient frontier. A higher historical Sharpe is not a reason to retrospectively change the strategy.')
         st.markdown('**Technology cap · fixed 10 bps**'); table(cap_df,metric_formats(cap_df.columns),True)
         show_chart(line_chart(pd.DataFrame(cap_paths),'Normalized wealth'), 'sens_cap_paths')
         st.markdown('**Trading costs · fixed 20% cap**'); table(cost_df,metric_formats(cost_df.columns),True)
@@ -278,7 +278,7 @@ elif page=='Investor Journey':
     st.caption(f'{len(five)} overlapping observations of the continuing portfolio, not independent trials. Later windows do not add a new entry fee.')
     win=(five[m.STRATEGY]>five[m.PRIMARY_BENCHMARK]+1e-12).mean(); st.write(f'The selected strategy exceeded passive 60/40 in {win:.2%} of observed five-year windows. This is historical frequency, not a probability forecast.')
     entry=st.selectbox('Explore an actual five-year entry date',list(nav.index[:-60]),format_func=lambda x:x.strftime('%b %Y'),index=len(nav.index[:-60])-1)
-    path,end=a.five_year_entry(r,entry); st.caption(f'{entry:%b %Y} – {end:%b %Y} · normalized continuing-portfolio values scaled to ${capital:,.0f}; not a fresh account with new trading fees.')
+    path,end=a.five_year_entry(r,entry); st.caption(f'{entry:%b %Y} to {end:%b %Y} · normalized continuing-portfolio values scaled to ${capital:,.0f}; not a fresh account with new trading fees.')
     c=st.columns(3)
     for i,n in enumerate(nav): c[i].metric(NAMES[n],f'${capital*path[n].iloc[-1]:,.0f}',f'{path[n].iloc[-1]-1:.2%}',delta_color='off')
     show_chart(line_chart(path*capital,'Illustrative wealth (USD)',height=340),'five_entry')

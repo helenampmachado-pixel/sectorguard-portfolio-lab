@@ -1,5 +1,5 @@
 """SectorGuard financial engine, extracted from the validated group Colab notebook.
-Core functions are reproduced verbatim from notebook sections 3.2–3.4 and 4.2.
+Core functions are reproduced verbatim from notebook sections 3.2 to 3.4 and 4.2.
 Source: 2270 Financial Modeling, Lecture 3 (weights/metrics), Lecture 4 (backtest/costs).
 """
 import numpy as np
@@ -27,7 +27,7 @@ TICKERS = [BOND] + SECTORS + [EQUITY_BENCHMARK]
 
 # Historical Select Sector Index capitalizations (USD billions, rounded to 3 decimals).
 # Source: Select Sector SPDR Trust, SEC Form 485BPOS, filed 26 Jan 2007,
-# Statement of Additional Information, pp. 5–11; data as of 31 Dec 2006.
+# Statement of Additional Information, pp. 5 to 11; data as of 31 Dec 2006.
 WEIGHT_REFERENCE_DATE = pd.Timestamp('2006-12-31')
 WEIGHT_PUBLICATION_DATE = pd.Timestamp('2007-01-26')
 INITIAL_WEIGHT_DATE = pd.Timestamp('2007-01-31')  # allocation date, not source date
@@ -369,10 +369,10 @@ def run_scenario(returns, risk_free, cap_percent=20, cost_bps=10, capital=INITIA
     effective = 1/hhi
     trades = pd.concat([b['trades'].assign(Portfolio=n) for n,b in backtests.items()],ignore_index=True)
     trades = trades.sort_values(['Date','Portfolio','ETF']).reset_index(drop=True)
-    episodes = {'GFC (Nov 2007–Mar 2009)':('2007-11','2009-03'),
-                'COVID shock (Feb–Mar 2020)':('2020-02','2020-03'),
+    episodes = {'GFC (Nov 2007 to Mar 2009)':('2007-11','2009-03'),
+                'COVID shock (Feb to Mar 2020)':('2020-02','2020-03'),
                 'Rate shock (2022)':('2022-01','2022-12'),
-                'Tech-led rally (2023–2025)':('2023-01','2025-12')}
+                'Tech-led rally (2023 to 2025)':('2023-01','2025-12')}
     stress = pd.DataFrame({n:{e:episode_statistics(nav[n],*period)[0] for e,period in episodes.items()} for n in nav})
     # Assertions from the notebook, run for every user-selected scenario.
     assert np.allclose(nav.iloc[0],1) and len(five)==178

@@ -11,13 +11,13 @@ Only in the app, users may explore a 15%, 20%, 25% or 30% XLK cap, 0, 10 or 20 b
 | Page | Functions |
 |---|---|
 | Overview | Investor-friendly KPIs, benchmark wealth, concentration and five-year summary, official rule comparison |
-| Strategy Lab | Actual historical quarter-end pre/post allocations and trades, base vs selected scenario, four cap / three fee sensitivities and risk–return chart |
+| Strategy Lab | Actual historical quarter-end pre/post allocations and trades, base vs selected scenario, four cap / three fee sensitivities and risk and return chart |
 | Performance | Required metrics, annual returns, additive return attribution waterfall, dollar P&L reconciliation |
 | Risk & Diversification | Drawdown, XLK exposure, HHI, effective sectors, stress episode selector and recovery table |
 | Investor Journey | All 178 rolling five-year windows, actual historical entry-date selector, printable HTML report |
 | Transparency | Trade log and fees, 45 rounded Colab checkpoint comparisons, data fingerprint, methodology, references and AI disclosure |
 
-The live app downloads monthly adjusted prices from Yahoo Finance and rates from FRED for the original fixed sample (Jan 2007–Oct 2026; 238 price observations, 237 returns). Missing/invalid data cause a clear error, with no fabricated fallback. The audit always runs the original $10,000 base case; scenario comparisons show the official rule at the same entered capital to isolate the effect of other parameters. A report can be saved as PDF by opening the downloaded HTML and choosing Print. No credentials or private documents are included.
+The live app downloads monthly adjusted prices from Yahoo Finance and rates from FRED for the original fixed sample (Jan 2007 to Oct 2026; 238 price observations, 237 returns). Missing/invalid data cause a clear error, with no fabricated fallback. The audit always runs the original $10,000 base case; scenario comparisons show the official rule at the same entered capital to isolate the effect of other parameters. A report can be saved as PDF by opening the downloaded HTML and choosing Print. No credentials or private documents are included.
 
 ## Files
 

@@ -5,10 +5,10 @@ import numpy as np
 import pandas as pd
 import model as m
 
-STRESS_PERIODS = {'GFC (Nov 2007–Mar 2009)':('2007-11','2009-03'),
-                  'COVID shock (Feb–Mar 2020)':('2020-02','2020-03'),
+STRESS_PERIODS = {'GFC (Nov 2007 to Mar 2009)':('2007-11','2009-03'),
+                  'COVID shock (Feb to Mar 2020)':('2020-02','2020-03'),
                   'Rate shock (2022)':('2022-01','2022-12'),
-                  'Tech-led rally (2023–2025)':('2023-01','2025-12')}
+                  'Tech-led rally (2023 to 2025)':('2023-01','2025-12')}
 LABELS = {m.STRATEGY:'SectorGuard', m.PRIMARY_BENCHMARK:'Passive 60/40',
           m.SECONDARY_BENCHMARK:'Uncapped sectors'}
 COLORS = {m.STRATEGY:'#087F72',m.PRIMARY_BENCHMARK:'#446C99',m.SECONDARY_BENCHMARK:'#A66A38'}
@@ -169,7 +169,7 @@ def investment_report(result, original, returns, cap, fee, capital, data_id, ret
     legend=' · '.join(f'<span style="color:{COLORS[n]}">{escape(LABELS[n])}</span>' for n in nav)
     return f'''<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SectorGuard | Scenario report</title><style>
     body{{font:14px system-ui,Arial,sans-serif;max-width:1050px;margin:28px auto;padding:0 18px;color:#163044}}h1{{font-size:32px;letter-spacing:-1px}}h2{{font-size:20px;margin-top:32px;border-bottom:1px solid #cddbdc;padding-bottom:8px}}p{{line-height:1.55}}.tag{{color:#087f72;font-weight:700;letter-spacing:.08em}}table{{border-collapse:collapse;width:100%;font-size:12px;display:table}}th,td{{padding:8px 9px;text-align:right;border-bottom:1px solid #dce5e6}}th{{background:#eff5f4;color:#163044}}th:first-child,td:first-child{{text-align:left}}.scroll{{overflow-x:auto}}.note{{background:#eff5f4;padding:14px;border-left:3px solid #087f72}}svg{{width:100%;height:auto}}small{{overflow-wrap:anywhere}}@media print{{body{{margin:0;max-width:none}}table{{font-size:9px}}th,td{{padding:4px}}h2{{break-after:avoid}}tr{{break-inside:avoid}}}}</style></head><body>
-    <p class="tag">SECTORGUARD / HISTORICAL SCENARIO REPORT</p><h1>Portfolio Lab</h1><p>2270 Financial Modeling · 31 Jan 2007 – 31 Oct 2026 · USD</p>
+    <p class="tag">SECTORGUARD / HISTORICAL SCENARIO REPORT</p><h1>Portfolio Lab</h1><p>2270 Financial Modeling · 31 Jan 2007 to 31 Oct 2026 · USD</p>
     <div class="note"><strong>Selected scenario:</strong> 60% IEI / 40% nine sector ETFs; XLK cap {cap}%, other caps 25%, quarterly rebalance, {fee} bps per dollar bought or sold, initial capital ${capital:,.0f}. Official cap 20%, fee 10 bps, original initial capital $10,000. Scenario comparisons normalize to the same entered capital. The official strategy is unchanged.</div>
     <h2>Investment outcome</h2><p>Ending wealth <strong>${q['Final value (USD)']:,.2f}</strong>; net CAGR {q['CAGR (net)']:.2%}; annual volatility {q['Annualized volatility']:.2%}; Sharpe {q['Sharpe ratio']:.3f}; maximum month-end drawdown {q['Maximum drawdown (monthly)']:.2%}. Passive 60/40 net CAGR {b['CAGR (net)']:.2%}. The results are historical, not a forecast.</p>
     <svg viewBox="0 0 800 290" role="img" aria-label="Normalized historical wealth of the three portfolios">{ticks}{paths}<text x="50" y="280" font-size="12">Jan 2007</text><text x="750" y="280" text-anchor="end" font-size="12">Oct 2026</text></svg><p>{legend}</p>

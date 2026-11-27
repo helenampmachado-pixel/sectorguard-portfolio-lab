@@ -138,6 +138,9 @@ CSS = """
 }
 /* Compact, native page navigation. */
 [data-testid="stSidebar"] .st-key-ax_navigation { gap:2px; }
+[data-testid="stSidebar"] .st-key-ax_navigation [data-testid="stMarkdownContainer"]:has(.ax-nav-section) {
+  margin-bottom:0;
+}
 [data-testid="stSidebar"] .st-key-ax_navigation [data-testid="stButton"] button {
   width:100%; min-height:36px; padding:7px 11px; margin:0;
   justify-content:flex-start; gap:10px; text-align:left;

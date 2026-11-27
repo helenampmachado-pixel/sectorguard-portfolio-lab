@@ -1,6 +1,14 @@
-# GroupAX | Portfolio Lab
+# GroupAX | Investment Workspace
 
 Interactive investor prospectus for 2270 Financial Modeling. The app is an educational historical backtest, not personal investment advice.
+
+## Professional interface, version 4.0
+
+The presentation uses a navy sidebar, a light workspace, consistent chart colors, and responsive investment panels. The portfolio overview places the portfolio value and four core indicators above a growth chart and an allocation panel. Its period selector changes the visible portion of the continuing portfolio; it does not rerun or reset the investment strategy. Month-end holdings can be inspected and exported as CSV.
+
+Performance is organized into Returns, Attribution, and Full analytics. Risk is organized into Risk overview, Concentration, and Stress & recovery. Existing scenarios, historical trade tools, reports, source disclosures, and data validation remain available. The official factsheet always identifies the official case, including when a what-if scenario is selected elsewhere.
+
+This release changes presentation only. The financial engine, analytical helpers, market-data sources, historical sample, and official investment rules are unchanged. The original Google Colab notebook is not edited by this release.
 
 ## What the app does
 
@@ -28,6 +36,7 @@ The live app downloads monthly adjusted prices from Yahoo Finance and rates from
 | File | Purpose |
 |---|---|
 | `app.py` | Ten-page Streamlit interface |
+| `presentation.py` | Shared visual system, page headers, KPI cards and chart styling; no investment logic |
 | `dashboard.py` | App-only historical periods, risk, Brinson, positions, trade calculator and factsheet |
 | `test_dashboard.py` | Offline validation of v3 supplementary calculations |
 | `analytics.py` | App-only attribution, rebalancing detail, scenario summaries, fingerprint, checkpoint audit and HTML reports |
@@ -95,3 +104,4 @@ The underlying `model.py` is byte-identical to the preceding published app. The 
 Run `python test_dashboard.py` in addition to `python test_model.py` and `python test_analytics.py`. These offline tests use synthetic data solely for verification. A fresh Streamlit session with actual API inputs and visual mobile review are required for deployment validation.
 
 Version 3 offline verification: three deterministic scenarios, 714 allocation checks, 72 period and position contribution checks, 144 linked Brinson reconciliations, 36 history grids, full and rolling VaR/ES and 237 trade-calculator checks. A minimal Streamlit test double exercised 20 page/control combinations, generated 33 Plotly figures, 43 tables and 30 download payloads. This does not establish actual Streamlit rendering, mobile appearance, or real-data reconciliation.
+

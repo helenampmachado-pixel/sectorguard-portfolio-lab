@@ -163,7 +163,7 @@ with st.container(border=True,key='scenario_controls'):
     with capital_col:
         capital=st.number_input('Initial investment (USD)',min_value=1000,max_value=1000000,
             step=1000,key='capital_choice',disabled=is_factsheet)
-        st.caption('Enter an amount from $1,000 to $1,000,000.')
+        st.caption('Enter an amount from USD 1,000 to 1,000,000.')
     is_official=cap==20 and cost==10 and capital==10000
     if is_factsheet:
         note_col,overview_col=st.columns([3.3,1.2],vertical_alignment='center')

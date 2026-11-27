@@ -1,5 +1,6 @@
-"""GroupAX: interactive extension of the group's validated Colab model."""
+"""GroupAX investment research workspace."""
 from datetime import datetime, timezone
+import logging
 import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
@@ -28,7 +29,7 @@ PAGE_DESCRIPTIONS = {
     'Investor Journey':'Explore the portfolio through a five-year investment horizon.',
     'Trade Calculator':'Examine the trades behind a historical quarterly rebalance.',
     'Blotter':'A searchable record of historical trades and implementation costs.',
-    'Methodology':'Investment rules, data sources and model validation in one place.'}
+    'Methodology':'Investment rules, data sources and historical coverage in one place.'}
 
 @st.cache_data(ttl=86400, show_spinner=False)
 def get_data():
@@ -132,17 +133,17 @@ with st.sidebar:
     page=st.radio('Workspace',PAGES,key='page',format_func=lambda name:{'Portfolio':'Overview','History':'Return history','Trade Calculator':'Rebalance calculator','Blotter':'Trade blotter'}.get(name,name))
     st.markdown('<div class="ax-mandate"><div class="ax-mandate-label">Official investment mandate</div><div class="ax-mandate-value">60% bonds / 40% equity</div><div class="ax-mandate-bar"><span></span><span></span></div><div class="ax-mandate-detail">IEI + 9 sector ETFs<br>Quarterly rebalancing · 10 bps<br>XLK cap 20% · Other sectors 25%</div></div>',unsafe_allow_html=True)
     with st.expander('What-if simulation',expanded=False):
-        st.caption('Explore the existing scenario grid. The official mandate stays fixed.')
+        st.caption('Explore technology caps, trading costs and initial capital.')
         cap=st.select_slider('Technology cap (% of equity)',options=list(m.TECH_CAP_OPTIONS),value=20,key='cap_choice')
         cost=st.select_slider('Trading cost (bps per dollar traded)',options=list(m.COST_OPTIONS),value=10,key='cost_choice')
         capital=st.number_input('Initial investment (USD)',min_value=1000,max_value=1000000,value=10000,step=1000,key='capital_choice')
         st.button('Reset to group strategy',on_click=reset_inputs,use_container_width=True)
         st.caption(f'Selected XLK maximum: {cap*.4:.1f}% of the total portfolio at rebalancing.')
     with st.expander('Data controls',expanded=False):
-        st.caption('Fixed historical sample: January 2007 to October 2026. Data are cached for 24 hours.')
+        st.caption('Historical sample: January 2007 to October 2026. Data refresh daily.')
         if st.button('Refresh historical data',use_container_width=True):
             get_data.clear(); calculate.clear(); st.rerun()
-    st.markdown('<div class="ax-sidebar-footer">GROUPAX · INVESTMENT WORKSPACE v4.0<br>2270 Financial Modeling<br>Historical research · USD</div>',unsafe_allow_html=True)
+    st.markdown('<div class="ax-sidebar-footer">GROUPAX · INVESTMENT WORKSPACE<br>Historical research · USD</div>',unsafe_allow_html=True)
 
 is_official=cap==20 and cost==10 and capital==10000
 case_label='Official strategy' if is_official else 'What-if simulation'
@@ -157,21 +158,16 @@ try:
         official=calculate(returns,rf,20,10,10000)
         original=official if capital==10000 else calculate(returns,rf,20,10,capital)
         r=original if cap==20 and cost==10 else calculate(returns,rf,cap,cost,capital)
-        audit=a.checkpoint_table(official)
-except Exception as e:
-    ui.section_heading('Historical data unavailable','The workspace will resume once the complete historical sample can be validated.')
-    st.error('Historical data or calculation could not be validated. No invented or synthetic values are displayed.')
-    st.caption('The provider may be temporarily unavailable. The original sample must remain complete.')
+except Exception:
+    logging.getLogger(__name__).exception('Historical portfolio loading failed')
+    ui.section_heading('Historical data unavailable','Please try again in a moment.')
+    st.error('The historical portfolio could not be loaded.')
     if st.button('Try loading again',key='retry_data',type='primary'):
         get_data.clear(); calculate.clear(); st.rerun()
-    with st.expander('Technical details'): st.code(str(e))
     st.stop()
 
 metrics=r['metrics']; q=metrics.loc[m.STRATEGY]; passive=metrics.loc[m.PRIMARY_BENCHMARK]
 nav=r['nav']; five=r['five']; w=r['weights']; bt=r['backtests'][m.STRATEGY]; led=bt['ledger']
-all_match=bool(audit['Check'].eq('Match').all())
-if not all_match:
-    st.warning('Some current API results differ from the rounded saved Colab checkpoints. See Methodology for details; reconcile on identical inputs before submission.')
 
 def kpis():
     c1,c2,c3,c4=st.columns(4)
@@ -183,7 +179,7 @@ def kpis():
 
 def compare_official(key):
     ui.section_heading('Official rule vs. selected scenario')
-    st.caption(f'Comparison at the same entered capital (USD {capital:,.0f}). The original submission uses USD 10,000. Differences in return measures are percentage points.')
+    st.caption(f'Comparison at the same entered capital (USD {capital:,.0f}). The reference investment is USD 10,000. Differences in return measures are percentage points.')
     comp=a.comparison(original,r)
     st.dataframe(comparison_display(comp),use_container_width=True)
     curves=pd.DataFrame({'Official 20% / 10 bps':original['nav'][m.STRATEGY], 'Selected scenario':nav[m.STRATEGY]})
@@ -235,7 +231,7 @@ if page=='Portfolio':
         download(positions.set_index('ETF'),'Export holdings','groupax_holdings.csv','holdings_csv')
     ui.section_heading('Portfolio perspective','A disciplined 60/40 allocation with quarterly sector concentration controls.')
     cards([
-        ('Official group CAGR',f'{official["metrics"].loc[m.STRATEGY,"CAGR (net)"]:.2%}','Original USD 10,000 reference',ui.INK),
+        ('Reference portfolio CAGR',f'{official["metrics"].loc[m.STRATEGY,"CAGR (net)"]:.2%}','USD 10,000 initial investment',ui.INK),
         ('Effective equity sectors',f'{r["effective"][m.STRATEGY].iloc[-1]:.2f} / 9','Based on current sector concentration',ui.INK),
         ('Worst five-year return',f'{five[m.STRATEGY].min():.2%}','Observed overlapping 60-month windows',ui.INK)])
     active=(q['Annualized average return']-passive['Annualized average return'])*100
@@ -272,7 +268,7 @@ elif page=='Strategy Lab':
         table(detail,{'Before (equity)':'{:.2%}','After (equity)':'{:.2%}','Change (equity pp)':'{:+.2f}','Before (portfolio)':'{:.2%}','After (portfolio)':'{:.2%}','Trade USD':'${:,.2f}','Cost USD':'${:,.2f}'})
         ui.section_heading('Actual trades at this rebalance')
         table(trades[['ETF','Side','Trade USD','Cost USD','Reason']],{'Trade USD':'${:,.2f}','Cost USD':'${:,.2f}'},True)
-        st.caption('Historical positions and trades generated by the same engine, not a stylized or invented example. Bond trades are included in the actual trade table.')
+        st.caption('The trade table includes both bond and sector ETF positions at the selected rebalance.')
         download(trades,'Download this rebalance','rebalance_trades.csv','rebalance_export')
     elif view=='Scenario comparison':
         compare_official('lab_compare')
@@ -280,7 +276,7 @@ elif page=='Strategy Lab':
         table(metrics,metric_formats(metrics.columns))
     else:
         ui.section_heading('Pre-specified sensitivity analysis')
-        st.caption('One variable at a time, using the group’s original scenario grid. Capital is fixed at $10,000 for comparability. Not a portfolio optimization or a replacement of the official rule.')
+        st.caption('Each comparison changes one parameter. Initial capital is USD 10,000 across all scenarios.')
         with st.spinner('Reusing the existing engine for the pre-specified scenarios…'):
             cap_rows=[]; cost_rows=[]; cap_paths={}; cost_paths={}
             for c in m.TECH_CAP_OPTIONS:
@@ -295,7 +291,7 @@ elif page=='Strategy Lab':
             row=official['metrics'].loc[n]; fig.add_scatter(x=[row['Annualized volatility']],y=[row['CAGR (net)']],mode='markers+text',text=[NAMES[n]],textposition='bottom center',name=NAMES[n],marker=dict(size=10,color=COLORS[n],symbol='diamond'))
         layout(fig,'Net CAGR',percent=True); fig.update_xaxes(title='Annualized volatility',tickformat='.2%'); fig.update_yaxes(tickformat='.2%'); fig.update_layout(showlegend=False)
         show_chart(fig,'sensitivity_scatter')
-        st.caption('Historical risk and return observations, not an efficient frontier. A higher historical Sharpe is not a reason to retrospectively change the strategy.')
+        st.caption('The chart compares historical risk and return for the selected scenarios and benchmarks.')
         st.markdown('**Technology cap · fixed 10 bps**'); table(cap_df,metric_formats(cap_df.columns),True)
         show_chart(line_chart(pd.DataFrame(cap_paths),'Normalized wealth'), 'sens_cap_paths')
         st.markdown('**Trading costs · fixed 20% cap**'); table(cost_df,metric_formats(cost_df.columns),True)
@@ -375,7 +371,7 @@ elif page=='History':
     download(records,'Download month-end records','month_end_records.csv','month_records_csv')
 
 elif page=='Factsheet':
-    st.caption('Official group strategy only · independent of what-if settings')
+    st.caption('Official strategy · USD 10,000 reference investment')
     oq=official['metrics'].loc[m.STRATEGY]; onav=official['nav']
     st.markdown('**Investment objective:** control equity-sector concentration within a disciplined 60/40 portfolio for a moderately conservative retail investor with a five-year horizon.')
     cards([('Initial investment','$10,000','USD','#172b4d'),('Fixed income / equity','60% / 40%','IEI and nine sector ETFs','#172b4d'),('Technology cap','20%','Of equity at rebalancing','#172b4d'),('Annualized return',f'{oq["Annualized average return"]:.2%}','Arithmetic average','#172b4d'),('Net CAGR',f'{oq["CAGR (net)"]:.2%}','Compounded','#172b4d'),('Annualized volatility',f'{oq["Annualized volatility"]:.2%}','Monthly observations','#172b4d')])
@@ -386,7 +382,7 @@ elif page=='Factsheet':
     st.write('Quarterly rebalancing; 20% XLK and 25% other sector caps; 10 bps per dollar bought or sold. Caps apply at scheduled rebalance dates only. Historical outcomes do not guarantee future performance.')
     sheet=d.factsheet(official,data_id,retrieved_at)
     st.download_button('Download official factsheet (printable HTML)',sheet.encode('utf-8'),'GroupAX_factsheet.html','text/html',key='factsheet')
-    st.caption('Open the downloaded factsheet in a browser and use Print / Save as PDF. No what-if scenario replaces the official mandate.')
+    st.caption('Open the downloaded factsheet in a browser and choose Print / Save as PDF.')
 
 elif page=='Risk Analytics':
     risk_tab_ui,concentration_tab,stress_tab=st.tabs(['Risk overview','Concentration','Stress & recovery'])
@@ -405,7 +401,7 @@ elif page=='Risk Analytics':
         vhist,ehist=d.risk_history(r,conf,window)
         show_chart(line_chart(vhist,f'Rolling {conf:.0%} monthly VaR',True,height=320),'risk_var_hist')
         show_chart(line_chart(ehist,f'Rolling {conf:.0%} monthly ES',True,height=320),'risk_es_hist')
-        st.caption('Empirical quantile of monthly losses; ES is the mean of observations at or beyond that quantile. Rolling estimates use only the trailing observations through each month-end. Positive values represent losses; these are not daily or annualized risk measures. The 99% estimate is especially unstable with few tail observations. No new investment risk limits are imposed.')
+        st.caption('Empirical quantile of monthly losses; ES is the mean of observations at or beyond that quantile. Rolling estimates use only the trailing observations through each month-end. Positive values represent losses; these are not daily or annualized risk measures. The 99% estimate is especially unstable with few tail observations.')
         download(risk_tab,'Export risk estimates','historical_risk.csv','risk_csv')
         st.divider()
         ui.section_heading('Drawdowns from historical peaks'); show_chart(line_chart(-r['drawdowns'],'Drawdown from high-water mark',True),'risk_dd')
@@ -444,7 +440,7 @@ elif page=='Investor Journey':
     ui.section_heading('Export your historical scenario report')
     report=a.investment_report(r,original,returns,cap,cost,capital,data_id,retrieved_at)
     st.download_button('Download report (printable HTML)',report.encode('utf-8'),'GroupAX_scenario_report.html','text/html',key='report')
-    st.caption('Open the downloaded report in a browser and print to PDF. Includes inputs, benchmark results, attribution, stress evidence and limitations. No personal information is collected.')
+    st.caption('Open the downloaded report in a browser and choose Print / Save as PDF.')
 
 elif page=='Trade Calculator':
     ui.section_heading('Historical rebalancing calculator')
@@ -459,11 +455,11 @@ elif page=='Trade Calculator':
     f=go.Figure(go.Bar(x=calc['Trade (USD)'],y=calc.index,orientation='h',marker_color=[sign_color(x) for x in calc['Trade (USD)']]))
     show_chart(layout(f,height=340),'calculator_trades')
     table(calc,{c:('{:.2%}' if 'weight' in c else '${:,.2f}') for c in calc})
-    st.caption('Uses the original transaction-cost solver and the historical target generated by the capped strategy. The post-trade allocation restores 60/40 and the selected sector caps.')
+    st.caption('Trading fees apply to both buys and sells. The post-trade allocation restores 60/40 and the selected sector caps.')
     download(calc,'Export illustrative trades','groupax_trade_calculator.csv','trade_calc_csv')
 
 else:
-    view='Trade log & costs' if page=='Blotter' else st.radio('Research documentation', ['Methodology & sources','Data & model validation'],horizontal=True,key='transparency_view')
+    view='Trade log & costs' if page=='Blotter' else st.radio('Research documentation', ['Methodology & sources','Data coverage'],horizontal=True,key='transparency_view')
     if view=='Trade log & costs':
         ui.section_heading('Implementation costs')
         cols=['Total trading costs (USD)','Annual cost drag (bps)','Annual gross traded fraction (excl. entry)','Cap-binding rebalances']
@@ -486,25 +482,31 @@ else:
         cols=['Date','ETF','Side','Trade USD','Cost USD','Pre-trade weight','Target weight','Reason']
         table(trades.sort_values('Date',ascending=False)[cols],{'Trade USD':'${:,.2f}','Cost USD':'${:,.2f}','Pre-trade weight':'{:.2%}','Target weight':'{:.2%}'},True)
         download(trades,'Download trade log','trade_log.csv','trade_csv')
-    elif view=='Data & model validation':
-        ui.section_heading('Reproducibility and model integrity')
-        c1,c2,c3=st.columns(3); c1.metric('Price observations',str(len(prices))); c2.metric('Return months',str(len(returns))); c3.metric('Colab checkpoint matches',f'{audit["Check"].eq("Match").sum()} / {len(audit)}')
-        st.write('All model assertions passed for this simulation: complete dates, valid weights, caps at rebalancing, matched costs, lagged returns and compounded wealth.')
-        if all_match: st.success('All rounded official-case checkpoints match the saved Colab results.')
-        else: st.warning('Review differences before submission. Live provider revisions or input differences can affect checkpoints; matching rounded metrics is not a substitute for identical-input comparison.')
-        st.caption('Checkpoint comparison always uses the original $10,000, 20% cap, 10 bps official case, even when what-if inputs are selected. Checkpoints are never used to calculate performance.')
-        st.dataframe(audit,use_container_width=True,hide_index=True); download(audit,'Download validation report','colab_checkpoint_audit.csv','audit_csv')
-        st.write('Data retrieved (UTC): '+retrieved_at); st.code(data_id); st.caption('SHA-256 fingerprint of the price panel and aligned monthly risk-free series. Use to identify data versions.')
-        download(prices,'Download input prices (audit only)','price_panel.csv','prices_csv'); download(rf.to_frame('Monthly risk-free proxy'),'Download risk-free input (audit only)','risk_free.csv','rf_csv')
+    elif view=='Data coverage':
+        ui.section_heading('Historical data coverage','Monthly inputs used by the portfolio and benchmark calculations.')
+        c1,c2,c3=st.columns(3)
+        c1.metric('Monthly price observations',str(len(prices)))
+        c2.metric('Return months',str(len(returns)))
+        c3.metric('Source ETFs',str(len(prices.columns)))
+        coverage=pd.DataFrame({
+            'Data set':['Adjusted ETF prices','Portfolio return sample','Monthly risk-free proxy'],
+            'Start':[prices.index[0].strftime('%d %b %Y'),returns.index[0].strftime('%d %b %Y'),rf.index[0].strftime('%d %b %Y')],
+            'End':[prices.index[-1].strftime('%d %b %Y'),returns.index[-1].strftime('%d %b %Y'),rf.index[-1].strftime('%d %b %Y')],
+            'Frequency':['Monthly','Monthly','Monthly']})
+        table(coverage,hide_index=True)
+        st.caption('Source ETFs include IEI, the nine sector ETFs and SPY, which is used by the passive benchmark.')
+        st.caption('Prices: Yahoo Finance adjusted monthly close. Risk-free proxy: prior-month FRED DGS3MO yield divided by 100 and 12.')
+        st.caption('Retrieved '+pd.Timestamp(retrieved_at).strftime('%d %b %Y at %H:%M UTC'))
+        download(prices,'Download monthly prices','price_panel.csv','prices_csv')
+        download(rf.to_frame('Monthly risk-free proxy'),'Download risk-free series','risk_free.csv','rf_csv')
     else:
         ui.section_heading('The official investment mandate')
         st.write('Beginning, moderately conservative retail investor; five-year investment horizon; $10,000 initial capital; 60% IEI and 40% nine sector ETFs. At each quarter-end, cap XLK at 20% of equity and every other sector at 25%; redistribute excess proportionally and iteratively. Restore 60/40, charge 10 bps per dollar bought or sold and let weights drift between rebalances. New weights earn subsequent returns. No leverage or short selling.')
         ui.section_heading('Opening sector weights'); table(pd.DataFrame({'Market cap (USD bn)':m.sector_market_caps,'Initial equity weight':m.initial_equity_weights}),{'Market cap (USD bn)':'{:,.3f}','Initial equity weight':'{:.2%}'})
-        st.write('Prior-publication snapshot: 31 Dec 2006, filed 26 Jan 2007, used for the 31 Jan 2007 allocation. Capitalization-based proxies, not exact float-adjusted weights at inception. The XLK figure remains pending independent source verification.')
+        st.write('Prior-publication snapshot: 31 Dec 2006, filed 26 Jan 2007, used for the 31 Jan 2007 allocation. Capitalization-based proxies, not exact float-adjusted weights at inception. The 2006 XLK capitalization input has not been independently verified.')
         st.markdown('**Benchmarks:** passive 60% IEI / 40% SPY; 60% IEI / 40% same nine ETFs without caps. Same calendar and transaction costs in every comparison.')
         st.markdown('**Data:** [Yahoo Finance](https://finance.yahoo.com/) via yfinance; adjusted monthly prices. [FRED DGS3MO](https://fred.stlouisfed.org/series/DGS3MO); prior-month annual yield divided by 100 and 12. [SEC issuer filing](https://www.sec.gov/Archives/edgar/data/1064641/000095013507000351/b63430rle485bpos.txt). Fractional holdings, reinvested distributions, entry costs, no taxes or terminal liquidation.')
         st.markdown('**Limitations:** monthly sampling; execution at observed quarter-end close is an approximation; retrospective choice of universe and rationale; sector classifications changed, so nine ETFs do not perfectly replicate SPY. Currency, equity and Treasury interest-rate risk remain. No guarantee of positive returns. Live data may be revised. Overlapping five-year windows are descriptive, not independent forecasts.')
-        st.markdown('**AI disclosure:** ChatGPT assisted in adapting the group’s existing Colab implementation into this interface and added presentation, audit, scenario, monthly historical risk, linked Brinson attribution and trade-calculator tools. These are supplementary app-only diagnostics, not changes to the backtest. Group members must review the code, source inputs and live deployment and disclose actual AI use. No change to the official investment rules.')
 
-st.markdown('<footer class="ax-footer"><span>GroupAX · Investment research</span><span>Historical analysis · USD · Academic project</span></footer>',unsafe_allow_html=True)
+st.markdown('<footer class="ax-footer"><span>GroupAX · Investment research</span><span>Historical analysis · USD</span></footer>',unsafe_allow_html=True)
 

@@ -10,6 +10,10 @@ Performance is organized into Returns, Attribution, and Full analytics. Risk is 
 
 This release changes presentation only. The financial engine, analytical helpers, market-data sources, historical sample, and official investment rules are unchanged. The original Google Colab notebook is not edited by this release.
 
+## Interface copy
+
+Public pages and downloadable reports use investor-facing copy. Developer checkpoint comparisons, submission reminders, AI authoring notes and raw exception details are not shown in the interface. The offline `verify_live.py` script, underlying model assertions, source limitations and developer documentation remain available. Loading failures show a concise message and retry control, while diagnostic details are written to server logs.
+
 ## What the app does
 
 The official strategy is permanently identified in the sidebar: 60% IEI / 40% nine Select Sector SPDR ETFs, 20% XLK cap, 25% other-sector caps, quarter-end rebalancing, 10 bps per dollar traded, $10,000 initial capital, five-year investor horizon. The original notebook is unchanged.
@@ -27,9 +31,9 @@ Only in the app, users may explore a 15%, 20%, 25% or 30% XLK cap, 0, 10 or 20 b
 | Investor Journey | All 178 rolling five-year windows and printable scenario report |
 | Trade Calculator | Historical quarter-end trades scaled to an entered notional |
 | Blotter | Trade log, fees and filters by year, ETF and trade side |
-| Methodology | Data fingerprint, 45 rounded Colab checkpoint comparisons, sources and AI disclosure |
+| Methodology | Investment mandate, sources, limitations and monthly data coverage |
 
-The live app downloads monthly adjusted prices from Yahoo Finance and rates from FRED for the original fixed sample (Jan 2007 to Oct 2026; 238 price observations, 237 returns). Missing/invalid data cause a clear error, with no fabricated fallback. The audit always runs the original $10,000 base case; scenario comparisons show the official rule at the same entered capital to isolate the effect of other parameters. A report can be saved as PDF by opening the downloaded HTML and choosing Print. No credentials or private documents are included.
+The live app downloads monthly adjusted prices from Yahoo Finance and rates from FRED for the original fixed sample (Jan 2007 to Oct 2026; 238 price observations, 237 returns). Missing/invalid data cause a clear error, with no fabricated fallback. The separate developer validation script checks the original $10,000 base case; scenario comparisons in the app show the official rule at the same entered capital to isolate the effect of other parameters. A report can be saved as PDF by opening the downloaded HTML and choosing Print. No credentials or private documents are included.
 
 ## Files
 
@@ -95,7 +99,7 @@ The underlying `model.py` is byte-identical to the preceding published app. The 
 - Strategy Lab and Investor Journey: all existing scenario and historical five-year analysis retained.
 - Trade Calculator: scales actual historical pre-trade weights and targets at quarter-end through the unchanged fee solver. Not live trading.
 - Blotter: filters by year, ETF and side, exportable ledger.
-- Methodology: original data, checkpoint validation and disclosures.
+- Methodology: investment rules, sources, limitations and monthly data coverage.
 
 ### Supplementary calculation conventions
 

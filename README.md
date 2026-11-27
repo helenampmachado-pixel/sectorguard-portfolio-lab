@@ -18,7 +18,7 @@ Public pages and downloadable reports use investor-facing copy. Developer checkp
 
 The official strategy is permanently identified in the sidebar: 60% IEI / 40% nine Select Sector SPDR ETFs, 20% XLK cap, 25% other-sector caps, quarter-end rebalancing, 10 bps per dollar traded, $10,000 initial capital, five-year investor horizon. The original notebook is unchanged.
 
-Only in the app, users may explore a 15%, 20%, 25% or 30% XLK cap, 0, 10 or 20 bps explicit trading costs, and their entered investment amount. These are clearly labelled what-if scenarios. The asset allocation, ETF universe, other-sector caps, quarterly rebalancing and historical sample remain fixed. The official reference is retained and the reset button restores the original parameters. Both benchmarks use the same trading costs as the scenario. The separate sensitivity dashboard varies one parameter at a time at $10,000, as in the group draft.
+The open What-if simulator appears below the page header. Users can type an XLK cap from 15% to 30% and explicit trading costs from 0 to 20 bps, both to two decimal places, plus an investment amount from $1,000 to $1,000,000. Results update automatically and custom inputs are labelled as a simulation. The asset allocation, ETF universe, other-sector caps, quarterly rebalancing and historical sample remain fixed. The official reference is retained and Reset to official inputs restores 20%, 10 bps and $10,000. Both benchmarks use the same trading costs as the scenario. The separate sensitivity dashboard retains its original preset grid and varies one parameter at a time at $10,000. The factsheet always uses official inputs, with a direct Open Overview button to return to the simulator. Trade descriptions retain decimal precision for custom caps; the backtest calculations are unchanged.
 
 | Page | Functions |
 |---|---|
@@ -44,7 +44,7 @@ The live app downloads monthly adjusted prices from Yahoo Finance and rates from
 | `dashboard.py` | App-only historical periods, risk, Brinson, positions, trade calculator and factsheet |
 | `test_dashboard.py` | Offline validation of v3 supplementary calculations |
 | `analytics.py` | App-only attribution, rebalancing detail, scenario summaries, fingerprint, checkpoint audit and HTML reports |
-| `model.py` | Data preparation, verbatim core functions extracted from the validated notebook, scenario wrapper |
+| `model.py` | Data preparation, core backtest functions from the validated notebook, scenario wrapper |
 | `requirements.txt` | Python dependencies (target Python 3.12) |
 | `test_model.py` | Offline deterministic synthetic-data validation |
 | `test_analytics.py` | Offline rebalancing, attribution, stress, rolling window and report checks |
@@ -73,7 +73,7 @@ On Windows, activate the environment with `.venv\Scripts\activate` instead. The 
 1. Create a GitHub repository (suggested name `sectorguard-portfolio-lab`). The graders must be able to access the source; a public repository is the simplest option if the group agrees. Do not commit credentials, personal documents or unpublished class materials.
 2. Upload the contents of this directory to the repository root, including `.streamlit/config.toml`. The repository must contain `app.py`, `model.py`, `analytics.py`, `dashboard.py`, `requirements.txt` and this README.
 3. Sign into [Streamlit Community Cloud](https://share.streamlit.io/) using GitHub. Create a new app from your existing repository. Select the repository, its `main` branch (or actual branch name) and `app.py` as entrypoint. In advanced settings select Python 3.12. Authorize the repository if prompted.
-4. Deploy. Open the deployed URL; check for data errors. Verify that the default scenario matches a fresh execution of the notebook, and change the technology cap and fee slider to check that the curves and metrics recalculate. Try the reset button, all ten pages, the three Strategy Lab subviews and both Methodology subviews, the historical date selectors and exports. Check mobile layout. Verify the deployed app and repository URLs in a signed-out browser or with the graders' intended access.
+4. Deploy. Open the deployed URL; check for data errors. Verify that the default scenario matches a fresh execution of the notebook, and change the technology cap and trading cost inputs to check that the curves and metrics recalculate. Try the reset button, all ten pages, the three Strategy Lab subviews and both Methodology subviews, the historical date selectors and exports. Check mobile layout. Verify the deployed app and repository URLs in a signed-out browser or with the graders' intended access.
 5. Put the actual deployed URL and GitHub repository URL in both the prospectus and the notebook. Do not submit placeholders. See the [official deployment documentation](https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app/deploy).
 
 ## Verification and caveats

@@ -132,25 +132,55 @@ with st.sidebar:
     ui.brand()
     page=ui.sidebar_navigation(PAGES)
     st.markdown('<div class="ax-mandate"><div class="ax-mandate-label">Official investment mandate</div><div class="ax-mandate-value">60% bonds / 40% equity</div><div class="ax-mandate-bar"><span></span><span></span></div><div class="ax-mandate-detail">IEI + 9 sector ETFs<br>Quarterly rebalancing · 10 bps<br>XLK cap 20% · Other sectors 25%</div></div>',unsafe_allow_html=True)
-    with st.expander('What-if simulation',expanded=False):
-        st.caption('Explore technology caps, trading costs and initial capital.')
-        cap=st.select_slider('Technology cap (% of equity)',options=list(m.TECH_CAP_OPTIONS),value=20,key='cap_choice')
-        cost=st.select_slider('Trading cost (bps per dollar traded)',options=list(m.COST_OPTIONS),value=10,key='cost_choice')
-        capital=st.number_input('Initial investment (USD)',min_value=1000,max_value=1000000,value=10000,step=1000,key='capital_choice')
-        st.button('Reset to group strategy',on_click=reset_inputs,use_container_width=True)
-        st.caption(f'Selected XLK maximum: {cap*.4:.1f}% of the total portfolio at rebalancing.')
     with st.expander('Data controls',expanded=False):
         st.caption('Historical sample: January 2007 to October 2026. Data refresh daily.')
         if st.button('Refresh historical data',use_container_width=True):
             get_data.clear(); calculate.clear(); st.rerun()
     st.markdown('<div class="ax-sidebar-footer">GROUPAX · INVESTMENT WORKSPACE<br>Historical research · USD</div>',unsafe_allow_html=True)
 
-is_official=cap==20 and cost==10 and capital==10000
+for scenario_key,scenario_default in (('cap_choice',20.0),('cost_choice',10.0),('capital_choice',10000)):
+    scenario_value=st.session_state.get(scenario_key,scenario_default)
+    st.session_state[scenario_key]=round(float(scenario_value),2) if isinstance(scenario_default,float) else int(scenario_value)
+header_slot=st.container()
+with st.container(border=True,key='scenario_controls'):
+    intro_col,reset_col=st.columns([3.3,1.2],vertical_alignment='center')
+    with intro_col:
+        ui.section_heading('What-if simulator',
+            'Adjust the inputs below to explore historical portfolio results.')
+    with reset_col:
+        st.button('Reset to official inputs',key='reset_scenario',on_click=reset_inputs,
+            use_container_width=True)
+    is_factsheet=page=='Factsheet'
+    cap_col,cost_col,capital_col=st.columns(3,gap='medium')
+    with cap_col:
+        cap=st.number_input('Technology cap (% of equity)',min_value=float(min(m.TECH_CAP_OPTIONS)),
+            max_value=float(max(m.TECH_CAP_OPTIONS)),step=0.01,format='%.2f',key='cap_choice',disabled=is_factsheet)
+        st.caption('Type a value from 15% to 30%, including decimals.')
+    with cost_col:
+        cost=st.number_input('Trading cost (bps per dollar traded)',min_value=float(min(m.COST_OPTIONS)),
+            max_value=float(max(m.COST_OPTIONS)),step=0.01,format='%.2f',key='cost_choice',disabled=is_factsheet)
+        st.caption('Type a value from 0 to 20 bps, including decimals.')
+    with capital_col:
+        capital=st.number_input('Initial investment (USD)',min_value=1000,max_value=1000000,
+            step=1000,key='capital_choice',disabled=is_factsheet)
+        st.caption('Enter an amount from $1,000 to $1,000,000.')
+    is_official=cap==20 and cost==10 and capital==10000
+    if is_factsheet:
+        note_col,overview_col=st.columns([3.3,1.2],vertical_alignment='center')
+        with note_col:
+            st.caption('This factsheet shows the official strategy. Open Overview to use the simulator.')
+        with overview_col:
+            st.button('Open Overview',key='scenario_overview',on_click=ui._navigate,
+                args=('Portfolio',),use_container_width=True,type='tertiary')
+    else:
+        status='Official inputs' if is_official else 'Simulation active'
+        total_cap_label=f'{cap*.4:.3f}'.rstrip('0').rstrip('.')
+        cost_rate_label=f'{cost/100:.4f}'.rstrip('0').rstrip('.')
+        st.caption(f'**{status}** · Results update automatically · XLK maximum: {total_cap_label}% of the total portfolio · Trading cost: {cost_rate_label}% per dollar traded')
 case_label='Official strategy' if is_official else 'What-if simulation'
-header_case='Official strategy' if page=='Factsheet' else case_label
-ui.workspace_header(PAGE_TITLES[page],PAGE_DESCRIPTIONS[page],'31 Oct 2026',header_case)
-if not is_official and page!='Factsheet':
-    st.info(f'What-if simulation: {cap}% XLK cap · {cost} bps · USD {capital:,.0f}. Official reference: 20% cap / 10 bps / USD 10,000.')
+header_case='Official strategy' if is_factsheet else case_label
+with header_slot:
+    ui.workspace_header(PAGE_TITLES[page],PAGE_DESCRIPTIONS[page],'31 Oct 2026',header_case)
 try:
     with st.spinner('Retrieving and validating Yahoo Finance and FRED data…'):
         prices,returns,rf,retrieved_at,data_id=get_data()

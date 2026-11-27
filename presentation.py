@@ -216,6 +216,11 @@ CSS = """
 .ax-badge-dot { width:5px; height:5px; border-radius:50%; background:var(--ax-blue); display:inline-block; }
 .ax-asof { font-size:11px; color:var(--ax-muted); font-variant-numeric:tabular-nums; text-align:right; }
 .ax-asof strong { color:#40546f; font-weight:600; }
+.st-key-scenario_controls { background:#fff; border-radius:10px; gap:12px; }
+[data-testid="stVerticalBlockBorderWrapper"]:has(> div > .st-key-scenario_controls) { background:#fff; }
+.st-key-scenario_controls .ax-section-heading { margin:0; }
+.st-key-scenario_controls [data-testid="stMarkdownContainer"]:has(.ax-section-heading) { margin-bottom:0; }
+.st-key-scenario_controls [data-testid="stCaptionContainer"] p { margin-bottom:0; font-size:11px; }
 .ax-section-heading { margin:12px 0 8px; }
 .ax-section-heading h2 { font-size:16px!important; letter-spacing:-.015em!important; margin:0!important; padding:0!important; font-weight:650!important; }
 .ax-section-heading p { font-size:12px; color:var(--ax-muted); margin:6px 0 0; line-height:1.5; }

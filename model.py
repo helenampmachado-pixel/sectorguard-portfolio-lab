@@ -191,7 +191,7 @@ def run_backtest(asset_returns, opening_weights, equity_assets, caps=None,
                          or new_equity[s] > drifted_equity[s] + 1e-10)]
                 if capped_sectors:
                     details = ', '.join(f'{s}: {drifted_equity[s]:.2%} → {new_equity[s]:.2%} '
-                                        f'(cap {caps[s]:.0%})' for s in capped_sectors)
+                                        f'(cap {caps[s]*100:g}%)' for s in capped_sectors)
                     reason += '; sector cap/redistribution: ' + details
             holdings, trades, fees = execute_trade(holdings, target, cost_rate)
             record_trades(date, trades, fees, before, target, reason)
@@ -328,8 +328,10 @@ def run_scenario(returns, risk_free, cap_percent=20, cost_bps=10, capital=INITIA
     """Recompute all three portfolios at selected cap and identical trading costs.
     Only presentation controls differ from the notebook; underlying engine is identical.
     """
-    if cap_percent not in TECH_CAP_OPTIONS or cost_bps not in COST_OPTIONS:
-        raise ValueError('Use one of the specified sensitivity scenarios.')
+    if not np.isfinite(cap_percent) or not min(TECH_CAP_OPTIONS) <= cap_percent <= max(TECH_CAP_OPTIONS):
+        raise ValueError('Technology cap must be between 15% and 30% of equity.')
+    if not np.isfinite(cost_bps) or not min(COST_OPTIONS) <= cost_bps <= max(COST_OPTIONS):
+        raise ValueError('Trading cost must be between 0 and 20 bps per dollar traded.')
     if not np.isfinite(capital) or capital <= 0:
         raise ValueError('Initial investment must be positive.')
     if list(returns.columns) != TICKERS or not returns.index.equals(risk_free.index):
@@ -389,3 +391,4 @@ def run_scenario(returns, risk_free, cap_percent=20, cost_bps=10, capital=INITIA
     return dict(backtests=backtests, metrics=metrics, nav=nav, gross_nav=gross_nav, drawdowns=dd,
                 returns=p,five=five,five_table=five_table,annual=annual,weights=weights,hhi=hhi,
                 effective=effective,trades=trades,stress=stress)
+

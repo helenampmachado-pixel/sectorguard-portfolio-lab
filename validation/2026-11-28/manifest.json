@@ -1,0 +1,28 @@
+{
+  "purpose": "Common-input numerical validation; the live application still retrieves market data normally.",
+  "snapshot_saved_utc": "2026-11-28T12:50:21.751327+00:00",
+  "price_rows": 238,
+  "price_columns": 11,
+  "return_rows": 237,
+  "first_price_date": "2007-01-31",
+  "last_price_date": "2026-10-31",
+  "sources": [
+    "Yahoo Finance adjusted monthly ETF prices via yfinance",
+    "FRED DGS3MO previous-month annual yield divided by 100 and 12"
+  ],
+  "fingerprint_prices_and_rf": "37ad9c7377028a33550445f00683d7c1069dc773d26eea893f46f4cce90fb659",
+  "python": "3.12.14",
+  "numpy": "2.2.6",
+  "pandas": "2.2.3",
+  "yfinance": "0.2.66",
+  "code_commit": "b8a7d5d7055d9cee907029c71d26bd1fdd2ab53b",
+  "executed_notebook_sha256": "429edff409d635415e3a56417f2a507be7719f2890ba309e4c1736c0e3c0fd91",
+  "input_files_sha256": {
+    "returns.csv": "a111e41eb0d4f22abe21b43be3da616797762dca0e8a75d74a6b2b0ff355f260",
+    "risk_free.csv": "800cbd359382612ddcac99627b569391fd964e2e397d144457abd691055a3d0c",
+    "prices.csv": "1d71512dcbc28916dc7db6fb5434b7aed123320757988320a870534e49cea324",
+    "fresh_metrics.csv": "a5cbf3bbe76c79442b69681ab593cdf3d0f375a5ccec0a494c47af546a078d70"
+  },
+  "exact_comparisons_passed": 26,
+  "raw_data_identity_with_saved_colab_runtime_claimed": false
+}

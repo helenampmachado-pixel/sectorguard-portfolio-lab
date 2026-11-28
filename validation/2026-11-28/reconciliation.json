@@ -1,0 +1,89 @@
+{
+  "status": "PASS",
+  "input": "One fresh normal Yahoo/FRED download, stored locally and supplied identically to the app model and the extracted current Colab calculations.",
+  "not_claimed": "The entire fresh download is not verified byte-identical to the data used in the saved Colab runtime, which is not embedded in full in the notebook.",
+  "executed_notebook_calculation_cells": [
+    3,
+    17,
+    19,
+    22,
+    24,
+    26,
+    30,
+    32,
+    35,
+    37,
+    43,
+    45,
+    47,
+    49,
+    63,
+    67
+  ],
+  "exact_dataframe_checks": [
+    "Capped strategy: ledger",
+    "Capped strategy: weights",
+    "Capped strategy: pre_weights",
+    "Capped strategy: trades",
+    "60/40 SPY benchmark: ledger",
+    "60/40 SPY benchmark: weights",
+    "60/40 SPY benchmark: pre_weights",
+    "60/40 SPY benchmark: trades",
+    "Uncapped sector benchmark: ledger",
+    "Uncapped sector benchmark: weights",
+    "Uncapped sector benchmark: pre_weights",
+    "Uncapped sector benchmark: trades",
+    "net returns",
+    "net NAV",
+    "zero-cost NAV",
+    "drawdown paths",
+    "calendar-year returns",
+    "rolling five-year returns",
+    "five-year summary",
+    "equity-sector HHI",
+    "effective sector count",
+    "Capped strategy: equity-normalized weights",
+    "Uncapped sector benchmark: equity-normalized weights",
+    "consolidated trade log",
+    "stress episode returns",
+    "all performance metrics"
+  ],
+  "comparison_policy": "Exact values, dates, column ordering and dtypes; cosmetic index/column axis names ignored.",
+  "saved_Colab_display_differences": [
+    {
+      "metric": "Final value (USD)",
+      "portfolio": "Capped strategy",
+      "saved_Colab": "$32,523.23",
+      "fresh_download": "$32,523.22"
+    },
+    {
+      "metric": "Final value (USD)",
+      "portfolio": "60/40 SPY benchmark",
+      "saved_Colab": "$33,717.99",
+      "fresh_download": "$33,717.98"
+    },
+    {
+      "metric": "Final value (USD)",
+      "portfolio": "Uncapped sector benchmark",
+      "saved_Colab": "$34,505.28",
+      "fresh_download": "$34,505.27"
+    }
+  ],
+  "fresh_headline_values": {
+    "Capped strategy": {
+      "final_wealth": "32523.22",
+      "net_CAGR": "6.15%",
+      "Sharpe": "0.731"
+    },
+    "60/40 SPY benchmark": {
+      "final_wealth": "33717.98",
+      "net_CAGR": "6.35%",
+      "Sharpe": "0.749"
+    },
+    "Uncapped sector benchmark": {
+      "final_wealth": "34505.27",
+      "net_CAGR": "6.47%",
+      "Sharpe": "0.762"
+    }
+  }
+}

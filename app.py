@@ -9,6 +9,7 @@ import model as m
 import analytics as a
 import dashboard as d
 import presentation as ui
+import research
 from html import escape
 
 st.set_page_config(page_title='GroupAX | Investment Management', page_icon=':material/account_balance:', layout='wide')
@@ -176,7 +177,7 @@ with st.container(border=True,key='scenario_controls'):
         status='Official inputs' if is_official else 'Simulation active'
         total_cap_label=f'{cap*.4:.3f}'.rstrip('0').rstrip('.')
         cost_rate_label=f'{cost/100:.4f}'.rstrip('0').rstrip('.')
-        st.caption(f'**{status}** · Results update automatically · XLK maximum: {total_cap_label}% of the total portfolio · Trading cost: {cost_rate_label}% per dollar traded')
+        st.caption(f'**{status}** · Results update automatically · XLK limit at rebalancing: {total_cap_label}% of the total portfolio · Trading cost: {cost_rate_label}% per dollar traded')
 case_label='Official strategy' if is_official else 'What-if simulation'
 header_case='Official strategy' if is_factsheet else case_label
 with header_slot:
@@ -338,20 +339,25 @@ elif page=='Performance':
     with ending_control:
         period_end=st.selectbox('Period ending',list(nav.index[:0:-1]),format_func=lambda x:x.strftime('%b %Y'),key='perf_end')
     path=d.period_path(r,horizon,period_end); total=path.iloc[-1]-1
+    full_sample_dates=f'{nav.index[0]:%d %b %Y} to {nav.index[-1]:%d %b %Y}'
     benchmark=st.selectbox('Attribution benchmark',[m.PRIMARY_BENCHMARK,m.SECONDARY_BENCHMARK],format_func=NAMES.get,key='perf_benchmark')
     active=total[m.STRATEGY]-total[benchmark]
-    st.caption(f'{path.index[0]:%d %b %Y} to {path.index[-1]:%d %b %Y} · {len(path)-1} monthly returns · continuing portfolio')
+    st.caption(f'Selected period: {path.index[0]:%d %b %Y} to {path.index[-1]:%d %b %Y} · {len(path)-1} monthly returns · continuing portfolio')
+    st.caption('The period controls apply to the return cards, cumulative performance and period attribution. Calendar-year performance and full-sample analytics retain the complete historical sample.')
     cards([(NAMES[n]+' return',f'{total[n]:+.2%}','Compounded net return',sign_color(total[n])) for n in path]+[('Excess return',f'{100*active:+.2f} pp','GroupAX less selected benchmark',sign_color(active))])
-    performance_tab,attribution_tab,metrics_tab=st.tabs(['Returns','Attribution','Full analytics'])
+    performance_tab,attribution_tab,metrics_tab=st.tabs(['Returns','Attribution','Full-sample analytics'])
     with performance_tab:
         ui.section_heading('Net cumulative performance'); show_chart(line_chart(path,'Normalized wealth (start = 1)'),'perf_nav')
         st.caption('The selected period is rebased to 1. Later periods follow the continuing portfolio and do not charge a new entry fee.')
         annual=r['annual']; fig=go.Figure(); labels=[str(y)+(' (partial)' if y in (2007,2026) else '') for y in annual.index]
         for n in annual: fig.add_bar(x=labels,y=annual[n],name=NAMES[n],marker_color=COLORS[n],hovertemplate='%{x}: %{y:.2%}<extra>%{fullData.name}</extra>')
-        fig.update_layout(barmode='group'); ui.section_heading('Calendar-year performance'); show_chart(layout(fig,'Compounded net return',percent=True),'annual')
+        fig.update_layout(barmode='group')
+        ui.section_heading('Calendar-year performance across the full sample',full_sample_dates)
+        show_chart(layout(fig,'Compounded net return',percent=True),'annual')
         st.caption('2007 and 2026 cover partial years and are not annualized.')
     with attribution_tab:
-        ui.section_heading('Performance attribution by asset class (Brinson-Fachler)')
+        ui.section_heading('Performance attribution by asset class (Brinson-Fachler)',
+            f'Selected period: {path.index[0]:%d %b %Y} to {path.index[-1]:%d %b %Y}')
         bf=d.brinson(r,returns,path,benchmark); table(bf,{c:'{:.2%}' for c in bf})
         st.caption('Beginning-month equity and fixed-income weights; monthly allocation, selection and interaction effects, linked to the difference of compounded net returns. Explicit fees and initial funding effects are shown separately. Average weights are descriptive.')
         download(bf,'Download Brinson attribution','brinson_attribution.csv','brinson_csv')
@@ -363,6 +369,7 @@ elif page=='Performance':
         download(contributions,'Download position contributions','position_contributions.csv','pos_csv')
         with st.expander('Full-sample active contribution vs. uncapped sectors'):
             ui.section_heading('What explains the difference vs. uncapped sectors?')
+            st.caption(f'Full historical sample: {full_sample_dates} · {len(r["returns"])} monthly returns')
             attribution=a.attribution(r,returns); vals=attribution.drop(index='Total')['Active annualized contribution']*100
             fig=go.Figure(go.Waterfall(x=list(vals.index)+['Net impact'],y=list(vals)+[0],measure=['relative']*len(vals)+['total'],connector={'line':{'color':'#a3b4b7'}},increasing={'marker':{'color':'#345bd3'}},decreasing={'marker':{'color':'#bb655b'}},totals={'marker':{'color':'#446c99'}},hovertemplate='%{x}: %{y:.3f} pp<extra></extra>'))
             show_chart(layout(fig,'Annualized contribution (pp)',height=400),'attrib')
@@ -374,11 +381,15 @@ elif page=='Performance':
             download(attribution,'Download return attribution','return_attribution.csv','attr_csv')
 
     with metrics_tab:
-        ui.section_heading('Comparable performance metrics')
+        ui.section_heading('Performance metrics across the full sample',full_sample_dates)
+        st.caption(f'{len(r["returns"])} monthly returns · Current scenario and matched-cost benchmarks · Full sample independent of the period controls')
         table(metrics,metric_formats(metrics.columns))
         with st.expander('How to read the financial metrics',expanded=False):
             st.markdown('**Return:** arithmetic annualized mean vs. compounded CAGR. **Volatility:** annualized standard deviation of monthly returns. **Sharpe:** excess return per unit of excess-return risk. **Alpha and beta:** regression against SPY excess returns; beta is not annualized and positive alpha does not isolate bond exposure or prove skill. **Information ratio:** active return per unit of tracking error against matched passive 60/40; undefined for the benchmark itself. **Drawdown:** loss from a month-end peak. **Cost drag:** zero-explicit-cost CAGR minus net CAGR.')
-        download(metrics,'Download performance metrics','performance_metrics.csv','metrics_csv')
+        download(metrics,'Download full-sample performance metrics','performance_metrics.csv','metrics_csv')
+        ui.section_heading('What the historical results show',f'Full historical sample: {full_sample_dates}')
+        for title,body in research.historical_summary(r):
+            st.markdown(f'**{title}.** {body}')
 
 elif page=='History':
     portfolio=st.selectbox('Portfolio',list(NAMES),format_func=NAMES.get,key='hist_portfolio')
@@ -461,7 +472,7 @@ elif page=='Investor Journey':
     table(r['five_table'],{c:'{:.2%}' for c in r['five_table']})
     st.caption(f'{len(five)} overlapping observations of the continuing portfolio, not independent trials. Later windows do not add a new entry fee.')
     win=(five[m.STRATEGY]>five[m.PRIMARY_BENCHMARK]+1e-12).mean(); st.write(f'The selected strategy exceeded passive 60/40 in {win:.2%} of observed five-year windows. This is historical frequency, not a probability forecast.')
-    entry=st.selectbox('Explore an actual five-year entry date',list(nav.index[:-60]),format_func=lambda x:x.strftime('%b %Y'),index=len(nav.index[:-60])-1)
+    entry=st.selectbox('Explore a five-year window start',list(nav.index[:-60]),format_func=lambda x:x.strftime('%b %Y'),index=len(nav.index[:-60])-1)
     path,end=a.five_year_entry(r,entry); st.caption(f'{entry:%b %Y} to {end:%b %Y} · normalized continuing-portfolio values scaled to ${capital:,.0f}; not a fresh account with new trading fees.')
     c=st.columns(3)
     for i,n in enumerate(nav): c[i].metric(NAMES[n],f'${capital*path[n].iloc[-1]:,.0f}',f'{path[n].iloc[-1]-1:.2%}',delta_color='off')
@@ -533,10 +544,14 @@ else:
         ui.section_heading('The official investment mandate')
         st.write('Beginning, moderately conservative retail investor; five-year investment horizon; $10,000 initial capital; 60% IEI and 40% nine sector ETFs. At each quarter-end, cap XLK at 20% of equity and every other sector at 25%; redistribute excess proportionally and iteratively. Restore 60/40, charge 10 bps per dollar bought or sold and let weights drift between rebalances. New weights earn subsequent returns. No leverage or short selling.')
         ui.section_heading('Opening sector weights'); table(pd.DataFrame({'Market cap (USD bn)':m.sector_market_caps,'Initial equity weight':m.initial_equity_weights}),{'Market cap (USD bn)':'{:,.3f}','Initial equity weight':'{:.2%}'})
-        st.write('Prior-publication snapshot: 31 Dec 2006, filed 26 Jan 2007, used for the 31 Jan 2007 allocation. Capitalization-based proxies, not exact float-adjusted weights at inception. The 2006 XLK capitalization input has not been independently verified.')
+        st.write(research.SOURCE_VERIFICATION)
+        st.markdown(f'**Historical source:** [{research.SEC_LABEL}]({research.SEC_URL}).')
         st.markdown('**Benchmarks:** passive 60% IEI / 40% SPY; 60% IEI / 40% same nine ETFs without caps. Same calendar and transaction costs in every comparison.')
-        st.markdown('**Data:** [Yahoo Finance](https://finance.yahoo.com/) via yfinance; adjusted monthly prices. [FRED DGS3MO](https://fred.stlouisfed.org/series/DGS3MO); prior-month annual yield divided by 100 and 12. [SEC issuer filing](https://www.sec.gov/Archives/edgar/data/1064641/000095013507000351/b63430rle485bpos.txt). Fractional holdings, reinvested distributions, entry costs, no taxes or terminal liquidation.')
-        st.markdown('**Limitations:** monthly sampling; execution at observed quarter-end close is an approximation; retrospective choice of universe and rationale; sector classifications changed, so nine ETFs do not perfectly replicate SPY. Currency, equity and Treasury interest-rate risk remain. No guarantee of positive returns. Live data may be revised. Overlapping five-year windows are descriptive, not independent forecasts.')
+        st.markdown('**Data:** [Yahoo Finance](https://finance.yahoo.com/) via yfinance; adjusted monthly prices. [FRED DGS3MO](https://fred.stlouisfed.org/series/DGS3MO); prior-month annual yield divided by 100 and 12. Fractional holdings, reinvested distributions, entry costs, no taxes or terminal liquidation.')
+        ui.section_heading('Limitations and interpretation')
+        for title,body in research.LIMITATIONS:
+            st.markdown(f'**{title}.** {body}')
 
 st.markdown('<footer class="ax-footer"><span>GroupAX · Investment research</span><span>Historical analysis · USD</span></footer>',unsafe_allow_html=True)
+
 

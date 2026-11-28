@@ -4,6 +4,7 @@ import hashlib
 import numpy as np
 import pandas as pd
 import model as m
+import research
 
 STRESS_PERIODS = {'GFC (Nov 2007 to Mar 2009)':('2007-11','2009-03'),
                   'COVID shock (Feb to Mar 2020)':('2020-02','2020-03'),
@@ -146,6 +147,11 @@ def investment_report(result, original, returns, cap, fee, capital, data_id, ret
     metrics=result['metrics'].copy().rename(index=LABELS)
     percent=[c for c in metrics if c.startswith(('Annualized','Alpha','Tracking error','CAGR','Maximum drawdown','Annual gross')) and c!='Annual cost drag (bps)']
     formats={c:'{:.2%}' for c in percent}; formats.update({'Sharpe ratio':'{:.3f}','Beta (vs SPY)':'{:.3f}','Information ratio (vs primary)':'{:.3f}','Final value (USD)':'${:,.2f}','Total trading costs (USD)':'${:,.2f}','Annual cost drag (bps)':'{:.2f}','Cap-binding rebalances':'{:.0f}'})
+    metrics_display = metrics.T.copy().astype(object)
+    for metric in metrics_display.index:
+        fmt = formats.get(metric, '{:.3f}')
+        metrics_display.loc[metric] = [fmt.format(v) if pd.notna(v) else 'N/A'
+                                       for v in metrics[metric]]
     comp=comparison(original,result); comp_display=comp.copy().astype(object)
     for metric in comp.index:
         if metric in percent: fmt=lambda x:f'{x:.2%}'
@@ -168,16 +174,19 @@ def investment_report(result, original, returns, cap, fee, capital, data_id, ret
     ticks=''.join(f'<line x1="50" x2="750" y1="{255-205*(v-lower)/(upper-lower):.2f}" y2="{255-205*(v-lower)/(upper-lower):.2f}" stroke="#dae3e8"/><text x="44" y="{259-205*(v-lower)/(upper-lower):.2f}" text-anchor="end" font-size="12">{v:.1f}</text>' for v in np.linspace(lower,upper,5))
     legend=' · '.join(f'<span style="color:{COLORS[n]}">{escape(LABELS[n])}</span>' for n in nav)
     return f'''<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>GroupAX | Scenario report</title><style>
-    body{{font:14px system-ui,Arial,sans-serif;max-width:1050px;margin:28px auto;padding:0 18px;color:#163044}}h1{{font-size:32px;letter-spacing:-1px}}h2{{font-size:20px;margin-top:32px;border-bottom:1px solid #cddbdc;padding-bottom:8px}}p{{line-height:1.55}}.tag{{color:#087f72;font-weight:700;letter-spacing:.08em}}table{{border-collapse:collapse;width:100%;font-size:12px;display:table}}th,td{{padding:8px 9px;text-align:right;border-bottom:1px solid #dce5e6}}th{{background:#eff5f4;color:#163044}}th:first-child,td:first-child{{text-align:left}}.scroll{{overflow-x:auto}}.note{{background:#eff5f4;padding:14px;border-left:3px solid #087f72}}svg{{width:100%;height:auto}}small{{overflow-wrap:anywhere}}@media print{{body{{margin:0;max-width:none}}table{{font-size:9px}}th,td{{padding:4px}}h2{{break-after:avoid}}tr{{break-inside:avoid}}}}</style></head><body>
-    <p class="tag">GROUPAX / HISTORICAL SCENARIO REPORT</p><h1>Portfolio Lab</h1><p>31 Jan 2007 to 31 Oct 2026 · USD</p>
+    @page{{size:A4;margin:14mm}}body{{font:14px system-ui,Arial,sans-serif;max-width:1050px;margin:28px auto;padding:0 18px;color:#163044}}h1{{font-size:32px;letter-spacing:-1px}}h2{{font-size:20px;margin-top:32px;border-bottom:1px solid #cddbdc;padding-bottom:8px}}p{{line-height:1.55}}.tag{{color:#087f72;font-weight:700;letter-spacing:.08em}}table{{border-collapse:collapse;width:100%;font-size:12px;display:table}}th,td{{padding:8px 9px;text-align:right;border-bottom:1px solid #dce5e6}}th{{background:#eff5f4;color:#163044}}th:first-child,td:first-child{{text-align:left}}.scroll{{overflow-x:auto}}.note{{background:#eff5f4;padding:14px;border-left:3px solid #087f72}}svg{{width:100%;height:auto}}small{{overflow-wrap:anywhere}}@media print{{body{{font-size:12px;line-height:1.4;margin:0;padding:0;max-width:none}}table{{font-size:10px}}th,td{{padding:4px}}h2{{font-size:18px;margin-top:24px;break-after:avoid}}tr{{break-inside:avoid}}.metrics-block{{break-inside:avoid}}}}</style></head><body>
+    <p class="tag">GROUPAX / HISTORICAL SCENARIO REPORT</p><h1>Portfolio Lab</h1><p>Full historical sample: 31 Jan 2007 to 31 Oct 2026 · USD</p>
     <div class="note"><strong>Selected scenario:</strong> 60% IEI / 40% nine sector ETFs; XLK cap {cap}%, other caps 25%, quarterly rebalance, {fee} bps per dollar bought or sold, initial capital ${capital:,.0f}. Official cap 20%, fee 10 bps, original initial capital $10,000. Scenario comparisons normalize to the same entered capital.</div>
     <h2>Investment outcome</h2><p>Ending wealth <strong>${q['Final value (USD)']:,.2f}</strong>; net CAGR {q['CAGR (net)']:.2%}; annual volatility {q['Annualized volatility']:.2%}; Sharpe {q['Sharpe ratio']:.3f}; maximum month-end drawdown {q['Maximum drawdown (monthly)']:.2%}. Passive 60/40 net CAGR {b['CAGR (net)']:.2%}. The results are historical, not a forecast.</p>
     <svg viewBox="0 0 800 290" role="img" aria-label="Normalized historical wealth of the three portfolios">{ticks}{paths}<text x="50" y="280" font-size="12">Jan 2007</text><text x="750" y="280" text-anchor="end" font-size="12">Oct 2026</text></svg><p>{legend}</p>
-    <h2>Performance metrics</h2><div class="scroll">{metrics.style.format(formats,na_rep='N/A',escape='html').to_html()}</div><p>Annualized arithmetic mean; sample standard deviations; alpha and beta vs SPY excess returns; IR vs passive 60/40. IR against itself is undefined. Month-end drawdowns only.</p>
+    <section class="metrics-block"><h2>Performance metrics</h2>{metrics_display.to_html(escape=True,border=0)}</section><p>Annualized arithmetic mean; sample standard deviations; alpha and beta vs SPY excess returns; IR vs passive 60/40. IR against itself is undefined. Month-end drawdowns only.</p>
+    <h2>What the historical results show</h2>{research.summary_html(result)}
     <h2>Official rule vs selected scenario</h2>{comp_display.to_html(escape=True,border=0)}<p>Differences use decimal return units formatted as percentages, not percentage changes. Both scenarios use the same selected capital.</p>
     <h2>Five-year outcomes</h2>{html_table(f,{c:'{:.2%}' for c in f})}<p>Overlapping windows follow the continuing portfolio; no new entry fee is charged for later windows. Historical frequencies are not probabilities of future outcomes.</p>
     <h2>Net return attribution vs uncapped</h2>{html_table(attrib,{c:'{:.3%}' for c in attrib.columns[:3]}|{'Active cumulative P&L (USD)':'${:,.2f}'})}<p>Annualized contributions are additive arithmetic return contributions; dollar P&amp;L is path-dependent, not individual CAGR.</p>
     <h2>Historical stress and recovery</h2>{html_table(s,{c:'{:.2%}' for c in s if 'months' not in c}|{'Recovery months from trough':'{:.0f}'})}<p>Local month-end drawdown; recovery from trough to preceding local peak may occur after the episode. N/A means not recovered by sample end.</p>
-    <h2>Methodology &amp; limitations</h2><p>Adjusted monthly prices from Yahoo Finance, lagged 3-month Treasury yield from FRED, prior publicly filed sector capitalization snapshot (31 Dec 2006, filed 26 Jan 2007). Same-close execution is a modeling approximation; caps apply at rebalancing only. No tax, leverage or terminal sale; expenses embedded in adjusted prices. Sector classifications changed; nine ETFs do not perfectly replicate SPY. The 2006 XLK capitalization input has not been independently verified. Currency, interest-rate and equity risks remain; no capital guarantee.</p>
+    <h2>Methodology and sources</h2><p>Monthly adjusted ETF prices from <a href="https://finance.yahoo.com/">Yahoo Finance</a> provide simple returns from February 2007 to October 2026. The <a href="https://fred.stlouisfed.org/series/DGS3MO">FRED DGS3MO</a> risk-free proxy uses the previous month's annual yield divided by 100 and 12. Portfolio returns compound the holdings actually held before each month, with quarterly rebalancing and funded costs on purchases and sales. Both benchmarks use the same sample, trading calendar and selected transaction-cost assumption.</p><p>{escape(research.SOURCE_VERIFICATION)} <a href="{escape(research.SEC_URL, quote=True)}">{escape(research.SEC_LABEL)}</a>.</p>
+    <h2>Biases and limitations</h2>{research.limitations_html()}
     <p>Historical research; not investment advice.</p><small>Data retrieved (UTC): {escape(str(retrieved_at))}</small></body></html>'''
+
 

@@ -1,6 +1,6 @@
 # GroupAX | Investment Workspace
 
-This project was developed for 2270 Financial Modeling at Nova SBE. We wanted to understand whether limiting exposure to individual equity sectors makes sense for a retail investor who is starting to invest, has a five-year investment horizon and prefers a relatively conservative portfolio.
+This project was developed by Group AX for the Financial Modeling course at Nova SBE. We wanted to understand whether limiting exposure to individual equity sectors makes sense for a retail investor who is starting to invest, has a five-year investment horizon and prefers a relatively conservative portfolio.
 
 Our app allows investors to explore the strategy, compare it with two benchmarks and see how changes in the assumptions affect the historical results.
 
